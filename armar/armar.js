@@ -51,9 +51,16 @@ async function cargarEstilo(esOscuro) {
   return JSON.parse(texto.replaceAll('asset://mapa/', base));
 }
 
+let estiloInicial;
+try {
+  estiloInicial = await cargarEstilo(oscuro);
+} catch (e) {
+  console.error('No se pudo cargar el estilo del mapa', e);
+}
+
 const mapa = new maplibregl.Map({
   container: 'mapa',
-  style: await cargarEstilo(oscuro),
+  style: estiloInicial || { version: 8, sources: {}, layers: [] },
   center: TRES_CRUCES,
   zoom: 14,
   attributionControl: { compact: true },
@@ -107,8 +114,6 @@ $('#centrar').onclick = () => {
 };
 
 // ---------- Horarios: el motor compilado corre en el navegador ----------
-import { Motor } from './motor/motor.mjs';
-
 const MSG_CARGANDO = 'Cargando horarios…';
 const MSG_ERROR = 'No se pudieron cargar los horarios. Probá recargar la página.';
 const URL_PARADAS = new URL('motor/datos/paradas.geojson', location.href).href;
@@ -125,6 +130,7 @@ avisoInicial.textContent = MSG_CARGANDO;
 
 async function cargarHorarios() {
   try {
+    const { Motor } = await import('./motor/motor.mjs');
     const pedir = async (ruta) => {
       const r = await fetch(`motor/datos/${ruta}`);
       if (!r.ok) throw new Error(`${ruta}: HTTP ${r.status}`);
@@ -169,8 +175,9 @@ function agregarParadas() {
     id: 'paradas', type: 'circle', source: 'paradas', minzoom: 14,
     paint: {
       'circle-color': '#ffffff',
-      'circle-radius': ['interpolate', ['linear'], ['zoom'], 14, 3.5, 16, 6, 18, 8],
-      'circle-stroke-color': '#7a7a7a', 'circle-stroke-width': 1.5,
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 14, 2.5, 15, 3.5, 16, 5, 18, 8],
+      'circle-stroke-color': '#546E7A',
+      'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 14, 1, 16, 1.5],
     },
   });
   mapa.addLayer({
@@ -178,7 +185,7 @@ function agregarParadas() {
     filter: ['==', ['get', 'id'], paradaElegida === null ? -1 : paradaElegida],
     paint: {
       'circle-color': '#4FD184', 'circle-radius': 9,
-      'circle-stroke-color': '#ffffff', 'circle-stroke-width': 3,
+      'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2,
     },
   });
 }
@@ -190,9 +197,18 @@ function elegirEnMapa(id) {
 }
 
 mapa.on('click', (e) => {
-  const hit = mapa.getLayer('paradas') ? mapa.queryRenderedFeatures(e.point, { layers: ['paradas'] }) : [];
+  const { x, y } = e.point;
+  const hit = mapa.getLayer('paradas')
+    ? mapa.queryRenderedFeatures([[x - 14, y - 14], [x + 14, y + 14]], { layers: ['paradas'] })
+    : [];
   if (hit.length) {
-    abrirParada(Number(hit[0].properties.id));
+    // la más cercana al toque
+    const dist = (f) => {
+      const p = mapa.project(f.geometry.coordinates);
+      return (p.x - x) ** 2 + (p.y - y) ** 2;
+    };
+    const cerca = hit.reduce((a, b) => (dist(b) < dist(a) ? b : a));
+    abrirParada(Number(cerca.properties.id));
   } else if (paradaAbierta !== null) {
     volverDelPanel(); // tocar el mapa vuelve al panel anterior
   }
@@ -267,6 +283,7 @@ setInterval(() => {
   if (!visible) { paradaAbierta = null; elegirEnMapa(null); return; }
   refrescarTarjeta();
 }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refrescarTarjeta(); });
 document.querySelectorAll('.pestana').forEach((p) => p.addEventListener('click', () => {
   paradaAbierta = null; elegirEnMapa(null);
 }));
