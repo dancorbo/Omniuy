@@ -85,3 +85,18 @@ button { font-family: inherit; }
   .centrar { bottom: calc(48vh + 44px); transition: bottom .32s ease; }
   body.hoja-entera .centrar { opacity: 0; pointer-events: none; }
 }
+
+/* Tarjeta de parada */
+.titulo-parada { font-size: 18px; font-weight: 800; margin: 0 0 2px; line-height: 1.25; }
+.numero-parada { color: var(--verde-oscuro); font-weight: 700; font-size: 13px; margin-bottom: 10px; }
+@media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .numero-parada { color: var(--verde); } }
+:root[data-tema="oscuro"] .numero-parada { color: var(--verde); }
+.aviso-dia { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; font-size: 13px; line-height: 1.4; background: color-mix(in srgb, var(--verde) 11%, transparent); border: 1px solid var(--borde); }
+.chapa { display: inline-block; font-weight: 800; border-radius: 9px; padding: 3px 10px; font-size: 14px; letter-spacing: .2px; min-width: 54px; text-align: center; flex: none; }
+.fila-proximo { display: flex; align-items: flex-start; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--linea); font-size: 14px; }
+.fila-proximo .datos { flex: 1; min-width: 0; }
+.fila-proximo .minutos { font-size: 17px; }
+.fila-proximo small { display: block; color: var(--suave); }
+.fila-proximo .minutos + small { display: inline; }
+.fila-proximo .sub { font-size: 12px; }
+.pie-tarjeta { font-size: 12px; color: var(--suave); margin: 12px 2px 0; }
