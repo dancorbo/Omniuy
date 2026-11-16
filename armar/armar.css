@@ -76,7 +76,10 @@ button { font-family: inherit; }
     top: auto; left: 0; right: 0; bottom: 0; width: 100%; height: 48vh; border-radius: 22px 22px 0 0;
     border-bottom: 0; transition: height .32s ease;
   }
-  .panel.entera { height: calc(100vh - 70px); }
+  .panel.entera { height: calc(100vh - 100px); }
+  /* La atribución (i) queda arriba de la hoja, no tapada */
+  .maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left { bottom: calc(48vh + 8px); transition: bottom .32s ease; }
+  body.hoja-entera .maplibregl-ctrl-bottom-right, body.hoja-entera .maplibregl-ctrl-bottom-left { bottom: calc(100vh - 100px + 4px); }
   .manija { display: grid; place-items: center; padding: 8px 0 0; cursor: pointer; color: var(--suave); }
   .manija span { width: 42px; height: 5px; border-radius: 3px; background: var(--linea); }
   .centrar { bottom: calc(48vh + 44px); transition: bottom .32s ease; }

@@ -59,10 +59,29 @@ const mapa = new maplibregl.Map({
   attributionControl: { compact: true },
 });
 
+// Cosas que hay que volver a agregar al mapa cada vez que se carga un estilo (setStyle borra fuentes y capas).
+const alCargarEstiloFns = [];
+function alCargarEstilo(fn) {
+  alCargarEstiloFns.push(fn);
+  if (mapa.isStyleLoaded()) fn();
+}
+mapa.on('style.load', () => alCargarEstiloFns.forEach((fn) => fn()));
+
+let pedidoDeTema = 0;
 $('#botonTema').onclick = async () => {
-  oscuro = !oscuro;
+  const nuevoOscuro = !oscuro;
+  const miPedido = ++pedidoDeTema;
+  let estilo;
+  try {
+    estilo = await cargarEstilo(nuevoOscuro);
+  } catch (e) {
+    console.error('No se pudo cargar el estilo del mapa', e);
+    return;
+  }
+  if (miPedido !== pedidoDeTema) return; // llegó un pedido más nuevo
+  oscuro = nuevoOscuro;
   document.documentElement.dataset.tema = oscuro ? 'oscuro' : 'claro';
-  mapa.setStyle(await cargarEstilo(oscuro));
+  mapa.setStyle(estilo);
 };
 
 // ---------- Centrar en mi ubicación (punto azul) ----------
@@ -82,4 +101,4 @@ $('#centrar').onclick = () => {
   }, () => { /* si se niega, no pasa nada más */ }, { enableHighAccuracy: true, timeout: 10000 });
 };
 
-export { mapa, mostrarEnPanel, volverDelPanel };
+export { mapa, mostrarEnPanel, volverDelPanel, alCargarEstilo };
