@@ -99,8 +99,11 @@ $('#botonTema').onclick = async () => {
 // ---------- Centrar en mi ubicación (punto azul) ----------
 let puntoAzul = null;
 $('#centrar').onclick = () => {
-  if (!navigator.geolocation) return;
-  navigator.geolocation.getCurrentPosition((pos) => {
+  if (!navigator.geolocation || !window.isSecureContext) {
+    avisar('Este navegador no deja usar la ubicación en esta página.');
+    return;
+  }
+  const ubicar = (pos) => {
     const lngLat = [pos.coords.longitude, pos.coords.latitude];
     if (!puntoAzul) {
       const el = document.createElement('div');
@@ -110,8 +113,35 @@ $('#centrar').onclick = () => {
       puntoAzul.setLngLat(lngLat);
     }
     mapa.flyTo({ center: lngLat, zoom: 16 });
-  }, () => { /* si se niega, no pasa nada más */ }, { enableHighAccuracy: true, timeout: 10000 });
+  };
+  const fallar = (err) => {
+    if (err.code === 1) avisar('Le diste que no al permiso de ubicación. Podés activarlo tocando el candadito al lado de la dirección.');
+    else if (err.code === 2) avisar('Activá la ubicación del celular y probá de nuevo.');
+    else avisar('No se pudo encontrar tu ubicación. Probá de nuevo.');
+  };
+  // Primero la precisa; si no llega a tiempo, la aproximada (como la app)
+  navigator.geolocation.getCurrentPosition(ubicar, (err) => {
+    if (err.code === 1) return fallar(err);
+    navigator.geolocation.getCurrentPosition(ubicar, fallar, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
+  }, { enableHighAccuracy: true, timeout: 8000 });
 };
+
+// Cartelito corto arriba del mapa
+let temporizadorAviso = null;
+function avisar(texto) {
+  let el = document.getElementById('aviso-flotante');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'aviso-flotante';
+    el.className = 'aviso-flotante';
+    el.setAttribute('role', 'status');
+    document.body.appendChild(el);
+  }
+  el.textContent = texto;
+  el.classList.add('visible');
+  clearTimeout(temporizadorAviso);
+  temporizadorAviso = setTimeout(() => el.classList.remove('visible'), 5000);
+}
 
 // ---------- Horarios: el motor compilado corre en el navegador ----------
 const MSG_CARGANDO = 'Cargando horarios…';
