@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Armá tu viaje · TeArrimo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<link rel="stylesheet" href="armar.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+</head>
+<body>
+<!-- Íconos de línea fina, como los de la app -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-bus" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14M8 21v-3M16 21v-3M9 15h.01M15 15h.01"/></symbol>
+  <symbol id="i-lineas" viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9"/></symbol>
+  <symbol id="i-celular" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></symbol>
+  <symbol id="i-centrar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+</svg>
+<div id="mapa"></div>
+
+<header class="barra">
+  <a class="logo" href="/" title="Volver a la página">
+    <svg viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#4FD184"/><path d="M32 54C23 43 17 36 17 28.5a15 15 0 0 1 30 0C47 36 41 43 32 54Z" fill="#000"/><path d="M24.5 21.8H39.5V26.4H34.3V38.5H29.7V26.4H24.5Z" fill="#4FD184"/></svg>
+    TeArrimo
+  </a>
+  <div class="acciones">
+    <button class="boton-tema" id="botonTema" title="Cambiar claro / oscuro" aria-label="Cambiar claro u oscuro">◐</button>
+    <a class="boton-app" href="/">Bajá la app</a>
+  </div>
+</header>
+
+<aside class="panel" id="panel">
+  <div class="manija" id="manija"><span></span></div>
+  <div class="pestanas">
+    <button class="pestana activa" data-pestana="viaje"><svg class="ic"><use href="#i-bus"/></svg> Viaje</button>
+    <button class="pestana" data-pestana="lineas"><svg class="ic"><use href="#i-lineas"/></svg> Líneas</button>
+  </div>
+
+  <div class="contenido" id="contenido-panel">
+    <section class="vista activa" id="vista-viaje">
+      <p class="provisorio">Muy pronto: armá tu viaje acá. Mientras tanto, tocá una parada del mapa.</p>
+    </section>
+    <section class="vista" id="vista-lineas">
+      <p class="provisorio">Muy pronto</p>
+    </section>
+    <!-- Task 5: acá se muestra lo que pide mostrarEnPanel() -->
+    <section class="vista" id="vista-extra"></section>
+  </div>
+
+  <div class="cartel-app">
+    <svg class="ic" style="width:26px;height:26px;color:var(--verde)"><use href="#i-celular"/></svg>
+    <span>En la app: te avisa cuándo bajarte, viaje en curso, favoritos y más. <a href="/">Bajala gratis ›</a></span>
+  </div>
+</aside>
+
+<button class="centrar" id="centrar" title="Centrar en mi ubicación" aria-label="Centrar en mi ubicación"><svg class="ic" style="width:24px;height:24px"><use href="#i-centrar"/></svg></button>
+
+<script type="module" src="armar.js"></script>
+</body>
+</html>
