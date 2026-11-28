@@ -17,6 +17,34 @@
   function $(sel, raiz) { return (raiz || document).querySelector(sel); }
   function $$(sel, raiz) { return Array.prototype.slice.call((raiz || document).querySelectorAll(sel)); }
 
+  /* ---------- Botón de Google Play (28/11) ----------
+     La mayoría llega desde la promoción de Instagram y abre la web adentro de Instagram o Facebook: ahí la dirección
+     web de Play abre la ficha adentro del mismo Instagram (a veces pidiendo iniciar sesión) y casi nadie seguía
+     (296 con Android en la web, unas 20 en la ficha). En Android, el botón abre directo la app Play Store; si Android
+     no puede, sigue a la dirección web de siempre. */
+  function enlaceTienda(web) {
+    if (!/Android/i.test(navigator.userAgent)) return web;
+    var id = /[?&]id=([\w.]+)/.exec(web);
+    if (!id) return web;
+    return 'intent://details?id=' + id[1] + '#Intent;scheme=market;package=com.android.vending;' +
+      'S.browser_fallback_url=' + encodeURIComponent(web) + ';end';
+  }
+
+  // Cada toque se cuenta en el contador de la web (Vercel) como una visita a «/play»: así se sabe cuántos lo tocan.
+  // Si el contador todavía no cargó, queda en su fila y lo manda al cargar
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  function contarToquePlay() {
+    try { window.va('pageview', { route: '/play', path: '/play' }); } catch (e) { /* el contador es opcional */ }
+  }
+
+  function prepararBotonPlay(a, web) {
+    var enlace = enlaceTienda(web);
+    a.href = enlace;
+    // El enlace de Android abre la app Play Store: sin pestaña nueva (en algunos navegadores la deja en blanco)
+    if (enlace === web) { a.target = '_blank'; a.rel = 'noopener'; } else { a.removeAttribute('target'); }
+    a.addEventListener('click', contarToquePlay);
+  }
+
   function leer(objeto, ruta) {
     return ruta.split('.').reduce(function (o, k) { return o == null ? undefined : o[k]; }, objeto);
   }
@@ -115,9 +143,7 @@
       // El botón de la barra superior lleva a Google Play en lugar del APK
       if (enlacePlay && a.closest('.barra')) {
         a.hidden = false;
-        a.href = enlacePlay;
-        a.target = '_blank';
-        a.rel = 'noopener';
+        prepararBotonPlay(a, enlacePlay);
         return;
       }
       // Descargas en pausa: sin botones de APK ni explicación de cómo instalarlo (queda Google Play)
@@ -156,8 +182,9 @@
     var play = C.googlePlay || {};
     var enTienda = play.disponible && play.enlace;
     $$('[data-play-badge]').forEach(function (badge) {
-      badge.href = enTienda ? play.enlace : '#';
       badge.hidden = !enTienda;
+      if (enTienda) prepararBotonPlay(badge, play.enlace);
+      else badge.href = '#';
     });
     $$('[data-play]').forEach(function (boton) {
       boton.hidden = !!enTienda; // En la tienda se usa el badge oficial (en index.html viene escondido)
