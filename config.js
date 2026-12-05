@@ -17,9 +17,9 @@ window.OMNIUY = {
 
   /* ---------- VERSIÓN DE LA APP ---------- */
   version: {
-    numero: "0.6.4",              // Número de versión
+    numero: "0.6.5",              // Número de versión
     etiqueta: "Versión",          // Aparece antes del número: «Versión 0.6.4»
-    fecha: "2026-11-27",         // Fecha de la versión (AAAA-MM-DD, o escribila como quieras)
+    fecha: "2026-12-05",         // Fecha de la versión (AAAA-MM-DD, o escribila como quieras)
     // Si está en true, la web lee sola la versión y la fecha del último
     // Release de GitHub. Si falla, usa los datos de arriba.
     leerDeGitHub: false,
@@ -101,7 +101,7 @@ window.OMNIUY = {
         { icono: "ventana", titulo: "Siempre a la vista", texto: "Seguí el viaje desde la notificación, con una barra que muestra por dónde vas, aunque estés usando otra app o con el celular bloqueado." },
         { icono: "caminar", titulo: "Caminata incluida", texto: "Calcula lo que caminás hasta la parada y desde la bajada, por la calle, y te dice la hora a la que llegás." },
         { icono: "paradas", titulo: "Todas las paradas", texto: "Mirá todas las paradas de tu viaje y sabé siempre por dónde vas. Si te querés bajar antes, tocás la parada y listo." },
-        { icono: "bus", titulo: "Montevideo y alrededores", texto: "Las líneas urbanas y también las suburbanas: Ciudad de la Costa, Costa de Oro, Pando, Las Piedras y más." },
+        { icono: "bus", titulo: "Montevideo y alrededores", texto: "Las líneas urbanas y también las suburbanas, con sus ómnibus en vivo: Ciudad de la Costa, Costa de Oro, Pando, Las Piedras y más." },
         { icono: "sinred", titulo: "Funciona sin internet", texto: "El mapa, las paradas, los horarios y cómo llegar funcionan aunque te quedes sin datos." },
         { icono: "estrella", titulo: "Tus lugares", texto: "Casa, trabajo y tus paradas favoritas a un toque, y lugares buscados por su nombre: «Antel Arena», «Tres Cruces»…" },
       ],
@@ -174,13 +174,17 @@ window.OMNIUY = {
 
     novedades: {
       antetitulo: "Lo nuevo",
-      titulo: "Novedades de la versión 0.6.4",
-      intro: "TeArrimo estrena cara, te avisa de los desvíos de tus líneas y te deja avisarnos si un lugar está mal.",
+      titulo: "Novedades de la versión 0.6.5",
+      intro: "Las suburbanas en vivo, cada ómnibus con su ficha y un taxi a un toque cuando lo necesitás.",
       items: [
-        { icono: "estrella", titulo: "La app, con cara nueva", texto: "Colores y letra nuevos, pantallas más ordenadas y un modo claro más prolijo, con el mismo estilo que la página." },
-        { icono: "campana", titulo: "Avisos de transporte", texto: "Tocá la campanita de arriba para ver desvíos y cambios de tus líneas y avisos generales. Si afectan a tus líneas, te llega una notificación." },
-        { icono: "pin", titulo: "¿Un lugar está mal?", texto: "Si un lugar aparece donde no es, avisanos desde «Cómo llegar» y lo corregimos para todos." },
-        { icono: "buscar", titulo: "Un buscador más vivo", texto: "Entiende abreviaturas y nombres populares de calles, y encuentra paradas por su número." },
+        { icono: "vivo", titulo: "Suburbanas en vivo", texto: "Las líneas suburbanas a Canelones y San José (COPSA, CITA, Casanova y más) ahora también en vivo: en el mapa, en tu parada y en el recorrido de la línea." },
+        { icono: "bus", titulo: "Conocé cada ómnibus", texto: "Tocá un ómnibus en el mapa y mirá a dónde va, su número de coche y empresa, y si tiene piso bajo o elevador, aire acondicionado o es eléctrico." },
+        { icono: "paradas", titulo: "Ómnibus en vivo más completos", texto: "La parada ahora también te muestra el ómnibus que todavía no dio la vuelta en la terminal." },
+        { icono: "ruta", titulo: "¿Preferís ir en auto?", texto: "En «Cómo llegar» pedí un taxi, un Uber o un Cabify a un toque." },
+        { icono: "recarga", titulo: "Recargá tu tarjeta STM", texto: "Debajo de Actualizar saldo tenés un botón que te lleva directo a la recarga oficial de la Intendencia." },
+        { icono: "pin", titulo: "Un mapa más claro de leer", texto: "Las calles ahora tienen tonos gris azulados, tanto en modo oscuro como en claro, y sus nombres se leen mejor." },
+        { icono: "widget", titulo: "Widgets y notificaciones renovados", texto: "Los widgets y las notificaciones tienen el estilo nuevo de la app. Mientras viajás, la notificación muestra la línea con su color y cuántas paradas faltan." },
+        { icono: "estrella", titulo: "Más fácil para todos", texto: "La app funciona mejor con TalkBack y con letra grande: botones más cómodos de tocar y textos que no se cortan." },
       ],
     },
 
@@ -192,7 +196,7 @@ window.OMNIUY = {
         { pregunta: "¿Tiene anuncios?", respuesta: "No, y no va a tener. TeArrimo no muestra anuncios en ninguna versión, ni en la gratis ni en Premium." },
         { pregunta: "¿Qué hacen con mis datos?", respuesta: "Nada: TeArrimo no tiene cuentas, anuncios ni rastreo, y no guarda tus datos en servidores propios. Tus favoritos, viajes y el saldo de tu tarjeta STM quedan en tu celular (y en la copia de seguridad de tu cuenta de Google, si la tenés activada), y tu ubicación no se envía a TeArrimo. Todo el detalle está en la Política de privacidad, al pie de esta página." },
         { pregunta: "¿Cómo la consigo?", respuesta: "Bajala gratis desde Google Play (solo Android): https://play.google.com/store/apps/details?id=app.omniuy\n\nErrores, ideas o críticas: soporte@tearrimo.app" },
-        { pregunta: "¿Funciona fuera de Montevideo?", respuesta: "En el área metropolitana, sí: además de las líneas urbanas de Montevideo, tiene las líneas suburbanas a Canelones y San José, con sus horarios (estas todavía sin tiempo real). Fuera de esa zona, por ahora no." },
+        { pregunta: "¿Funciona fuera de Montevideo?", respuesta: "En el área metropolitana, sí: además de las líneas urbanas de Montevideo, tiene las líneas suburbanas a Canelones y San José, con sus horarios y sus ómnibus en vivo. Las líneas locales dentro de Canelones (por ejemplo A1 o T1) y el resto del país, por ahora no." },
         { pregunta: "¿Cómo cancelo Premium?", respuesta: "Cuando quieras, desde Google Play (tu foto › Pagos y suscripciones › Suscripciones › TeArrimo) o desde la app, en la pantalla de Premium › «Administrar o cancelar la suscripción». Si estás en el mes gratis y cancelás antes de que termine, no se te cobra nada. Ojo: desinstalar la app no cancela la suscripción." },
         { pregunta: "¿Hay versión para iPhone?", respuesta: "Por ahora no: TeArrimo es solo para Android." },
         { pregunta: "Encontré un error o tengo una idea, ¿a quién le aviso?", respuesta: "¡Nos encanta! Escribinos a soporte@tearrimo.app. Cada comentario nos ayuda a mejorarla." },
