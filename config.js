@@ -48,8 +48,8 @@ window.OMNIUY = {
   logo: "img/logo.svg",           // Ruta del logo (cuadrado)
   colores: {
     principal: "#0A0A0A",         // Fondo oscuro de la portada y el pie
-    acento: "#75CE8C",            // Verde TeArrimo: botones y destacados
-    sobreAcento: "#0A0A0A",       // Color del texto encima del verde
+    acento: "#00FFBB",            // Turquesa TeArrimo (desde 2026-12-05, como la app): botones y destacados
+    sobreAcento: "#0A0A0A",       // Color del texto encima del turquesa
   },
 
   /* ---------- CONTACTO ---------- */

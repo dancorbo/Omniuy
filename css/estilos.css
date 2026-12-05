@@ -6,7 +6,7 @@
 /* ---------- Colores y medidas ---------- */
 :root {
   --principal: #0A0A0A;
-  --acento: #75CE8C;
+  --acento: #00FFBB;
   --sobre-acento: #0A0A0A;
   --azul: #3059B1;
   --rojo: #B73831;
@@ -17,7 +17,7 @@
   --texto: #111312;
   --suave: #5A625D;
   --borde: rgba(17, 19, 18, .10);
-  --icono: #1F6B36;
+  --icono: #006B52;
   --icono-fondo: color-mix(in srgb, var(--acento) 26%, transparent);
   --sombra: 0 12px 32px -16px rgba(17, 19, 18, .28);
 
@@ -36,7 +36,7 @@
   --escena-brillo: 28%;
   --escena-brillo-seccion: 18%;
   --escena-azul: 14%;
-  --escena-marca: #1E8C52;          /* «Arrimo» y «en vivo.»: el verde claro sobre blanco se lee poco */
+  --escena-marca: #007A5C;          /* «Arrimo» y «en vivo.»: el turquesa sobre blanco no se lee (este, 5,3:1) */
   --escena-chip: rgba(17, 19, 18, .05);
   --escena-chip-borde: rgba(17, 19, 18, .12);
   --paso-fondo: var(--superficie);
@@ -280,10 +280,10 @@ h1, h2, h3 { line-height: 1.12; letter-spacing: -.02em; }
 .anuncio {
   display: inline-flex; align-items: center; gap: 8px; margin-left: 8px;
   padding: 6px 14px; border-radius: 999px;
-  background: rgba(117, 206, 140, .14); border: 1px solid rgba(117, 206, 140, .45);
+  background: rgba(0, 255, 187, .14); border: 1px solid rgba(0, 255, 187, .45);
   color: var(--escena-marca); font-size: .82rem; font-weight: 700; text-decoration: none;
 }
-.anuncio:hover, .anuncio:focus-visible { background: rgba(117, 206, 140, .24); }
+.anuncio:hover, .anuncio:focus-visible { background: rgba(0, 255, 187, .24); }
 .anuncio[hidden] { display: none; }
 @media (max-width: 520px) { .anuncio { margin: 10px 0 0; } }
 .hero h1 { margin: 20px 0 16px; font-size: clamp(2.3rem, 9vw, 4rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.04; }
@@ -489,7 +489,8 @@ h1, h2, h3 { line-height: 1.12; letter-spacing: -.02em; }
   counter-increment: paso; content: counter(paso);
   position: absolute; top: 24px; right: 24px;
   font-size: 2.6rem; font-weight: 800; line-height: 1;
-  color: var(--acento);
+  /* El turquesa sobre blanco no se lee: en claro, el turquesa oscuro (en oscuro, el turquesa) */
+  color: var(--escena-marca);
 }
 .paso-instalar h3 { margin-top: 0; padding-right: 40px; }
 
