@@ -214,7 +214,7 @@ function agregarParadas() {
     id: 'parada-elegida', type: 'circle', source: 'paradas',
     filter: ['==', ['get', 'id'], paradaElegida === null ? -1 : paradaElegida],
     paint: {
-      'circle-color': '#4FD184', 'circle-radius': 9,
+      'circle-color': '#24DBAA', 'circle-radius': 9,
       'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2,
     },
   });

@@ -1,6 +1,6 @@
 :root {
-  --verde: #4FD184; --verde-oscuro: #1E8C52;
-  --fondo: #F6F7F6; --panel: #FFFFFF; --texto: #121212; --suave: #5f6763; --borde: rgba(79,209,132,.55);
+  --verde: #49DFB7; --verde-oscuro: #007A6A;
+  --fondo: #F6F7F6; --panel: #FFFFFF; --texto: #121212; --suave: #5f6763; --borde: rgba(73,223,183,.55);
   --linea: #E3E7E4; --sombra: 0 6px 24px rgba(0,0,0,.12);
   --fuente: "Plus Jakarta Sans", system-ui, sans-serif;
 }
