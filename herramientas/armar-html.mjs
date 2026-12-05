@@ -94,7 +94,17 @@ const ficha = [
     name: 'TeArrimo',
     alternateName: 'TeArrimo: ómnibus Montevideo',
     description: 'App Android para viajar en ómnibus en Montevideo y el área metropolitana: ómnibus en vivo, ' +
-      'cómo llegar, alerta para bajarte en tu parada y hora estimada de llegada. Gratis y sin anuncios.',
+      'cómo llegar, alerta para bajarte en tu parada, hora estimada de llegada y el saldo y la recarga de tu ' +
+      'tarjeta STM. Gratis y sin anuncios.',
+    featureList: [
+      'Ómnibus en vivo en el mapa (urbanos y suburbanos)',
+      'Cómo llegar con ómnibus, trasbordos y caminata',
+      'Aviso para bajarte una parada antes',
+      'Saldo, movimientos y recarga de la tarjeta STM',
+      'Líneas de Montevideo y del área metropolitana',
+      'Funciona sin internet',
+      'Sin anuncios',
+    ],
     url: sitio,
     image: sitio + 'img/icono-192.png',
     operatingSystem: 'Android',
@@ -103,7 +113,10 @@ const ficha = [
     softwareVersion: v.numero,
     ...(enPlay ? { installUrl: C.googlePlay.enlace, downloadUrl: C.googlePlay.enlace } : {}),
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-    areaServed: { '@type': 'City', name: 'Montevideo' },
+    areaServed: [
+      { '@type': 'City', name: 'Montevideo' },
+      { '@type': 'AdministrativeArea', name: 'Área metropolitana de Montevideo' },
+    ],
     publisher: { '@type': 'Organization', name: 'TeArrimo', url: sitio, logo: sitio + 'img/icono-192.png' },
   },
 ];
