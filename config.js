@@ -8,18 +8,21 @@
    • Cambiá solo lo que está ENTRE COMILLAS "así".
    • No borres las comas del final de cada línea.
    • Si un texto lleva comillas adentro, usá estas: « »
+   • Después de cambiar algo, correr (desde la carpeta de la web):
+       node herramientas/armar-html.mjs
+     Así index.html trae los textos nuevos escritos para Google.
    ===================================================================== */
 
 window.OMNIUY = {
 
   /* ---------- VERSIÓN DE LA APP ---------- */
   version: {
-    numero: "0.6.0",              // Número de versión
-    etiqueta: "Pre-alfa",         // Aparece antes del número: «Pre-alfa 0.3.0»
-    fecha: "2026-11-16",          // Fecha de la versión (AAAA-MM-DD, o escribila como quieras)
+    numero: "0.6.5",              // Número de versión
+    etiqueta: "Versión",          // Aparece antes del número: «Versión 0.6.4»
+    fecha: "2026-12-05",         // Fecha de la versión (AAAA-MM-DD, o escribila como quieras)
     // Si está en true, la web lee sola la versión y la fecha del último
     // Release de GitHub. Si falla, usa los datos de arriba.
-    leerDeGitHub: true,
+    leerDeGitHub: false,
   },
 
   /* ---------- DESCARGA ---------- */
@@ -36,8 +39,8 @@ window.OMNIUY = {
 
   /* ---------- GOOGLE PLAY ---------- */
   googlePlay: {
-    disponible: false,            // Cambialo a true cuando la app esté publicada
-    enlace: "",                   // Link de la ficha en Play Store (cuando exista)
+    disponible: true,             // Cambialo a true cuando la app esté publicada
+    enlace: "https://play.google.com/store/apps/details?id=app.omniuy", // Link de la ficha en Play Store
     aviso: "¡Estamos en eso! Muy pronto vas a poder bajarla desde Google Play.",
   },
 
@@ -45,8 +48,8 @@ window.OMNIUY = {
   logo: "img/logo.svg",           // Ruta del logo (cuadrado)
   colores: {
     principal: "#0A0A0A",         // Fondo oscuro de la portada y el pie
-    acento: "#75CE8C",            // Verde TeArrimo: botones y destacados
-    sobreAcento: "#0A0A0A",       // Color del texto encima del verde
+    acento: "#49DFB7",            // Turquesa TeArrimo suave (desde 2026-12-05, como la app): botones y destacados
+    sobreAcento: "#0A0A0A",       // Color del texto encima del turquesa
   },
 
   /* ---------- CONTACTO ---------- */
@@ -62,13 +65,13 @@ window.OMNIUY = {
   /* ---------- CAPTURAS ----------
      Subí tus imágenes a la carpeta img/capturas/ con estos nombres.
      Mientras no existan, se muestra un recuadro de reemplazo.        */
-  capturaPortada: "img/capturas/portada.webp?v=3",  // La que va dentro del celular de arriba
+  capturaPortada: "img/capturas/portada.webp?v=5",  // La que va dentro del celular de arriba
   capturas: [
-    { archivo: "img/capturas/captura-1.webp?v=3", titulo: "Elegí cómo ir" },
-    { archivo: "img/capturas/captura-2.webp?v=3", titulo: "Ómnibus en vivo" },
-    { archivo: "img/capturas/captura-3.webp?v=3", titulo: "Planificá tu viaje" },
-    { archivo: "img/capturas/captura-4.webp?v=3", titulo: "Todo el recorrido" },
-    { archivo: "img/capturas/captura-5.webp?v=3", titulo: "Todas las líneas" },
+    { archivo: "img/capturas/captura-1.webp?v=5", titulo: "Elegí cómo ir" },
+    { archivo: "img/capturas/captura-2.webp?v=5", titulo: "Ómnibus en vivo" },
+    { archivo: "img/capturas/captura-3.webp?v=5", titulo: "Planificá tu viaje" },
+    { archivo: "img/capturas/captura-4.webp?v=5", titulo: "Todo el recorrido" },
+    { archivo: "img/capturas/captura-5.webp?v=5", titulo: "Todas las líneas" },
   ],
 
   /* ---------- TEXTOS DE LA PÁGINA ---------- */
@@ -82,8 +85,9 @@ window.OMNIUY = {
       nota: "Gratis · Sin anuncios · Solo Android",
       enlaceAyuda: "¿Cómo se instala?",
       // Notificación de ejemplo que flota junto al celular
-      notificacionTitulo: "163 · llega en 11 min",
-      notificacionTexto: "faltan 12 paradas · llegás ≈ 18:56",
+      notificacionTitulo: "Faltan 11 paradas",
+      notificacionTexto: "62 · Llegás ≈ 11:27",
+      notificacionLinea: "62",
     },
 
     funciones: {
@@ -91,13 +95,13 @@ window.OMNIUY = {
       titulo: "Todo lo que necesitás para moverte en ómnibus",
       intro: "Con los datos abiertos del STM, en tiempo real.",
       items: [
-        { icono: "ruta", titulo: "Cómo llegar", texto: "Elegí a dónde vas y te muestra las mejores opciones: caminata, ómnibus, trasbordos y a qué hora llegás." },
+        { icono: "ruta", titulo: "Cómo llegar", texto: "Elegí a dónde vas y te muestra las mejores opciones: ómnibus, trasbordos, la caminata por la calle y a qué hora llegás." },
         { icono: "vivo", titulo: "Ómnibus en vivo", texto: "Mirá en el mapa dónde viene tu ómnibus y en cuántos minutos llega a tu parada. También todos los de una línea, de punta a punta." },
         { icono: "campana", titulo: "Te avisa cuándo bajarte", texto: "Una parada antes de la tuya suena un timbre (también en tus auriculares) y vibra: «¡Bajate en la próxima!». Viajá tranquilo, mirando por la ventana." },
         { icono: "ventana", titulo: "Siempre a la vista", texto: "Seguí el viaje desde la notificación, con una barra que muestra por dónde vas, aunque estés usando otra app o con el celular bloqueado." },
-        { icono: "caminar", titulo: "Caminata incluida", texto: "Calcula lo que caminás hasta la parada y desde la bajada, por la calle, y te dice la hora a la que llegás." },
         { icono: "paradas", titulo: "Todas las paradas", texto: "Mirá todas las paradas de tu viaje y sabé siempre por dónde vas. Si te querés bajar antes, tocás la parada y listo." },
-        { icono: "bus", titulo: "Montevideo y alrededores", texto: "Las líneas urbanas y también las suburbanas: Ciudad de la Costa, Costa de Oro, Pando, Las Piedras y más." },
+        { icono: "bus", titulo: "Montevideo y área metropolitana", texto: "Las líneas urbanas y también las suburbanas, con sus ómnibus en vivo: Ciudad de la Costa, Costa de Oro, Pando, Las Piedras y más." },
+        { icono: "saldo", titulo: "Tu tarjeta STM", texto: "El saldo y los movimientos de tus tarjetas, y la recarga oficial de la Intendencia a un toque (Premium)." },
         { icono: "sinred", titulo: "Funciona sin internet", texto: "El mapa, las paradas, los horarios y cómo llegar funcionan aunque te quedes sin datos." },
         { icono: "estrella", titulo: "Tus lugares", texto: "Casa, trabajo y tus paradas favoritas a un toque, y lugares buscados por su nombre: «Antel Arena», «Tres Cruces»…" },
       ],
@@ -138,7 +142,7 @@ window.OMNIUY = {
     },
 
     premium: {
-      antetitulo: "Próximamente",
+      antetitulo: "Opcional",
       titulo: "TeArrimo Premium",
       intro: "Una suscripción opcional para quienes viajan todos los días. Lo básico (mapa, horarios, tiempo real, cómo llegar y el aviso para bajarte) es gratis, siempre.",
       items: [
@@ -150,12 +154,12 @@ window.OMNIUY = {
         { icono: "paradas", titulo: "Parada intermedia", texto: "Pasá por un lugar en el camino y quedate el tiempo que quieras." },
         { icono: "llegada", titulo: "Favoritos sin límite", texto: "Todos los lugares y paradas que quieras (gratis: 2 lugares y 2 paradas)." },
       ],
-      // Tarifas (pesos uruguayos). Se muestran abajo de los beneficios.
+      // Tarifas (en dólares: en Uruguay Google Play cobra en dólares). Se muestran abajo de los beneficios.
       precios: [
-        { nombre: "Mensual", precio: "$50", cada: "por mes" },
-        { nombre: "Anual", precio: "$300", cada: "por año", etiqueta: "Ahorrás 50 %" },
+        { nombre: "Mensual", precio: "US$ 1,23", cada: "por mes" },
+        { nombre: "Anual", precio: "US$ 7,39", cada: "por año", etiqueta: "Ahorrás 50 %" },
       ],
-      notaPrecios: "Va a estar disponible cuando TeArrimo esté en Google Play. Podés cancelar cuando quieras.",
+      notaPrecios: "Probalo un mes gratis si nunca tuviste Premium. Se paga con Google Play y cancelás cuando quieras.",
     },
 
     /* ---------- SE VIENE (la próxima versión) ----------
@@ -170,18 +174,17 @@ window.OMNIUY = {
 
     novedades: {
       antetitulo: "Lo nuevo",
-      titulo: "Novedades de la versión 0.6.0",
-      intro: "Nuestra actualización más grande hasta ahora: un mapa con más vida y un buscador que te entiende. Ya está en la prueba de Google Play.",
+      titulo: "Novedades de la versión 0.6.5",
+      intro: "Las suburbanas en vivo, cada ómnibus con su ficha y un taxi a un toque cuando lo necesitás.",
       items: [
-        { icono: "pin", titulo: "Ahora nos llamamos TeArrimo", texto: "Omniuy cambió de nombre: es la misma app, con tus favoritos y viajes intactos, y un ícono nuevo. Encontranos como TeArrimo en Google Play." },
-        { icono: "vivo", titulo: "Ómnibus en vivo a tu alrededor", texto: "Al abrir el mapa ves los ómnibus que andan cerca, sobre la calle, con su número de línea y hacia dónde van. Tocá uno y mirá su línea entera." },
-        { icono: "buscar", titulo: "Un buscador que te entiende", texto: "Aunque escribas con errores («Ribera», «shoping tres cruses»), por siglas como BPS o SODRE, y con tus búsquedas recientes a un toque." },
-        { icono: "estrella", titulo: "25.000 lugares", texto: "Locales, restoranes, gimnasios, consultorios y más: buscalos por su nombre y miralos en el mapa con su ícono." },
-        { icono: "recarga", titulo: "¿Dónde recargo la STM?", texto: "Los locales de recarga en el mapa (Abitab, RedPagos, cambios y oficinas STM) y el más cercano a un toque." },
-        { icono: "ruta", titulo: "Direcciones y paradas exactas", texto: "Las direcciones con número de puerta, con el buscador oficial de direcciones del Estado. Y para ir directo a una parada, escribí su número o elegila entre tus favoritas." },
-        { icono: "campana", titulo: "Avisos a tu medida", texto: "Avisos de 5 a 60 minutos antes de salir. Si todavía no salís, «Volver a avisar»; si ya estás listo, «Iniciar viaje» y mirá venir tu ómnibus. Tus viajes frecuentes abren directo en tus trayectos." },
-        { icono: "calendario", titulo: "Más simple y cómoda", texto: "Minimizá el viaje en curso o mirá otras líneas sin perderlo: te avisa igual en los momentos importantes. Los viajes frecuentes, en una sola pantalla, y «Atrás» te lleva a donde estabas." },
-        { icono: "saldo", titulo: "Tus tarjetas STM, una al lado de la otra", texto: "Deslizá para pasar de una tarjeta a otra, y cambiá de tarjeta en el widget del saldo con sus flechitas (Premium)." },
+        { icono: "vivo", titulo: "Suburbanas en vivo", texto: "Las líneas suburbanas a Canelones y San José (COPSA, CITA, Casanova y más) ahora también en vivo: en el mapa, en tu parada y en el recorrido de la línea." },
+        { icono: "bus", titulo: "Conocé cada ómnibus", texto: "Tocá un ómnibus en el mapa y mirá a dónde va, su número de coche y empresa, y si tiene piso bajo o elevador, aire acondicionado o es eléctrico." },
+        { icono: "paradas", titulo: "Ómnibus en vivo más completos", texto: "La parada ahora también te muestra el ómnibus que todavía no dio la vuelta en la terminal." },
+        { icono: "ruta", titulo: "¿Preferís ir en auto?", texto: "En «Cómo llegar» pedí un taxi, un Uber o un Cabify a un toque." },
+        { icono: "recarga", titulo: "Recargá tu tarjeta STM", texto: "Debajo de Actualizar saldo tenés un botón que te lleva directo a la recarga oficial de la Intendencia." },
+        { icono: "pin", titulo: "Un mapa más claro de leer", texto: "Las calles ahora tienen tonos gris azulados, tanto en modo oscuro como en claro, y sus nombres se leen mejor." },
+        { icono: "widget", titulo: "Widgets y notificaciones renovados", texto: "Los widgets y las notificaciones tienen el estilo nuevo de la app. Mientras viajás, la notificación muestra la línea con su color y cuántas paradas faltan." },
+        { icono: "estrella", titulo: "Más fácil para todos", texto: "La app funciona mejor con TalkBack y con letra grande: botones más cómodos de tocar y textos que no se cortan." },
       ],
     },
 
@@ -189,14 +192,15 @@ window.OMNIUY = {
       antetitulo: "Preguntas frecuentes",
       titulo: "¿Dudas?",
       preguntas: [
-        { pregunta: "¿TeArrimo es gratis?", respuesta: "Sí, descargarla y usarla es gratis. Más adelante vamos a sumar TeArrimo Premium, una suscripción opcional ($50 por mes o $300 por año) con el saldo de tu tarjeta STM, el precio de todos tus viajes según tu boleto, widgets y más. Lo básico sigue siendo gratis, siempre." },
+        { pregunta: "¿TeArrimo es gratis?", respuesta: "Sí, descargarla y usarla es gratis: mapa, horarios, tiempo real, cómo llegar y el aviso para bajarte. TeArrimo Premium es una suscripción opcional (US$ 1,23 por mes o US$ 7,39 por año, con Google Play) con el saldo de tu tarjeta STM, el precio de todos tus viajes según tu boleto, widgets y más. Si nunca lo tuviste, el primer mes es gratis. Lo básico sigue siendo gratis, siempre." },
         { pregunta: "¿Tiene anuncios?", respuesta: "No, y no va a tener. TeArrimo no muestra anuncios en ninguna versión, ni en la gratis ni en Premium." },
         { pregunta: "¿Qué hacen con mis datos?", respuesta: "Nada: TeArrimo no tiene cuentas, anuncios ni rastreo, y no guarda tus datos en servidores propios. Tus favoritos, viajes y el saldo de tu tarjeta STM quedan en tu celular (y en la copia de seguridad de tu cuenta de Google, si la tenés activada), y tu ubicación no se envía a TeArrimo. Todo el detalle está en la Política de privacidad, al pie de esta página." },
-        { pregunta: "¿Cómo la consigo?", respuesta: "Ya podés sumarte a la prueba en Google Play (solo Android). Mientras dura, Premium es de regalo.\n\n1. Unite al grupo de testers, con la misma cuenta de Google de tu Play Store: https://groups.google.com/g/testers-omniuy\n2. Entrá a https://play.google.com/apps/testing/app.omniuy y tocá «Convertirse en tester» (o «verificador»). Si dice que no tenés acceso, esperá unos minutos y probá de nuevo.\n3. Descargá TeArrimo desde Google Play: https://play.google.com/store/apps/details?id=app.omniuy\n\nTe pedimos que no salgas de la prueba ni la desinstales por al menos 14 días: así Google nos deja publicarla para todos. Errores, ideas o críticas: soporte@tearrimo.app" },
-        { pregunta: "¿Funciona fuera de Montevideo?", respuesta: "En el área metropolitana, sí: además de las líneas urbanas de Montevideo, tiene las líneas suburbanas a Canelones y San José, con sus horarios (estas todavía sin tiempo real). Fuera de esa zona, por ahora no." },
-        { pregunta: "¿Cuándo sale en Google Play?", respuesta: "Ahora está en prueba (ver «¿Cómo la consigo?»): cuando termine, la publicamos para todos y el botón de Google Play de esta página te va a llevar directo." },
+        { pregunta: "¿Cómo la consigo?", respuesta: "Bajala gratis desde Google Play (solo Android): https://play.google.com/store/apps/details?id=app.omniuy\n\nErrores, ideas o críticas: soporte@tearrimo.app" },
+        { pregunta: "¿Funciona fuera de Montevideo?", respuesta: "En el área metropolitana, sí: además de las líneas urbanas de Montevideo, tiene las líneas suburbanas, con sus horarios y sus ómnibus en vivo. Las líneas locales dentro de Canelones (por ejemplo A1 o T1) y el resto del país, por ahora no." },
+        { pregunta: "¿Puedo ver el saldo de mi tarjeta STM?", respuesta: "Sí, con Premium: ves el saldo y los últimos movimientos de tus tarjetas STM sin entrar cada vez a STM en línea, en la app y en un widget de la pantalla de inicio. Y con un toque vas directo a la recarga oficial de la Intendencia." },
+        { pregunta: "¿Cómo cancelo Premium?", respuesta: "Cuando quieras, desde Google Play (tu foto › Pagos y suscripciones › Suscripciones › TeArrimo) o desde la app, en la pantalla de Premium › «Administrar o cancelar la suscripción». Si estás en el mes gratis y cancelás antes de que termine, no se te cobra nada. Ojo: desinstalar la app no cancela la suscripción." },
         { pregunta: "¿Hay versión para iPhone?", respuesta: "Por ahora no: TeArrimo es solo para Android." },
-        { pregunta: "Encontré un error o tengo una idea, ¿a quién le aviso?", respuesta: "¡Nos encanta! Escribinos a soporte@tearrimo.app. Al ser una pre-alfa, cada comentario ayuda muchísimo." },
+        { pregunta: "Encontré un error o tengo una idea, ¿a quién le aviso?", respuesta: "¡Nos encanta! Escribinos a soporte@tearrimo.app. Cada comentario nos ayuda a mejorarla." },
       ],
     },
 

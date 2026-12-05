@@ -11,17 +11,20 @@
   <meta name="description" content="Derechos de autor de TeArrimo, qué está permitido y la reserva frente al uso para inteligencia artificial.">
   <link rel="canonical" href="https://www.tearrimo.app/legal/">
   <meta name="theme-color" content="#0A0A0A">
-  <link rel="icon" href="/favicon.ico?v=3" sizes="32x32">
-  <link rel="icon" href="/img/favicon-32.png?v=3" type="image/png" sizes="32x32">
-  <link rel="icon" href="/img/favicon.svg?v=3" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/img/icono-180.png?v=3">
+  <link rel="icon" href="/favicon.ico?v=5" sizes="32x32">
+  <link rel="icon" href="/img/favicon-32.png?v=5" type="image/png" sizes="32x32">
+  <link rel="icon" href="/img/favicon.svg?v=5" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/img/icono-180.png?v=5">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <!-- Modo elegido con el botón sol/luna (js/tema.js), antes de dibujar: sin parpadeo -->
+  <script>(function(){var r=document.documentElement,t=null;try{t=localStorage.getItem("tema")}catch(e){}if(t==="light"||t==="dark")r.setAttribute("data-theme",t);var o=t?t==="dark":!!(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches),m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",o?"#0A0A0A":"#F6F7F6")})();</script>
   <link rel="stylesheet" href="/css/estilos.css">
+  <script src="/js/tema.js" defer></script>
   <style>
-    /* La barra de arriba va sobre fondo claro: acá lleva el fondo oscuro (si no, "TeArrimo" queda blanco sobre blanco) */
-    .barra { background: var(--principal, #0A0A0A); }
+    /* La barra de arriba siempre con fondo (acá no hay portada detrás): claro u oscuro según el modo */
+    .barra { background: var(--barra-fondo, #0A0A0A); box-shadow: 0 1px 0 var(--escena-linea, transparent); }
     .legal { padding: 120px 0 72px; }
     .legal h1 { font-size: clamp(2rem, 5vw, 2.8rem); margin: 8px 0 6px; }
     .legal h2 { font-size: 1.3rem; margin: 40px 0 10px; }
@@ -42,9 +45,15 @@
     <div class="contenedor barra__in">
       <a class="marca" href="/" aria-label="TeArrimo, inicio">
         <img src="/img/logo.svg" alt="" width="34" height="34">
-        <span>TeArrimo</span>
+        <span>Te<b>Arrimo</b></span>
       </a>
-      <a class="btn btn--acento btn--chico" href="/">Volver al inicio</a>
+      <div class="barra__acciones">
+        <button class="tema" type="button" data-tema aria-label="Cambiar entre modo claro y oscuro">
+          <svg class="tema__sol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>
+          <svg class="tema__luna" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg>
+        </button>
+        <a class="btn btn--acento btn--chico" href="/">Volver al inicio</a>
+      </div>
     </div>
   </header>
 
@@ -134,7 +143,7 @@
       <div>
         <a class="marca" href="/">
           <img src="/img/logo.svg" alt="" width="34" height="34">
-          <span>TeArrimo</span>
+          <span>Te<b>Arrimo</b></span>
         </a>
       </div>
       <div class="pie__legal">
@@ -144,5 +153,6 @@
       </div>
     </div>
   </footer>
+  <script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>

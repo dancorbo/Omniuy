@@ -77,15 +77,15 @@ module.exports = function (req, res) {
   <meta property="og:title" content="${escapar(titulo)}">
   <meta property="og:description" content="${escapar(descripcion)}">
   <meta property="og:url" content="${escapar(enlace)}">
-  <meta property="og:image" content="${SITIO}/img/og-imagen.png?v=3">
+  <meta property="og:image" content="${SITIO}/img/og-imagen.png?v=5">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="/favicon.ico?v=3" sizes="32x32">
-  <link rel="icon" href="/img/favicon.svg?v=3" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/img/icono-180.png?v=3">
+  <link rel="icon" href="/favicon.ico?v=5" sizes="32x32">
+  <link rel="icon" href="/img/favicon.svg?v=5" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/img/icono-180.png?v=5">
   <style>
-    :root { --fondo:#F6F7F6; --tarjeta:#FFFFFF; --texto:#111312; --suave:#5A625D; --acento:#75CE8C; --borde:rgba(17,19,18,.10);
+    :root { --fondo:#F6F7F6; --tarjeta:#FFFFFF; --texto:#111312; --suave:#5A625D; --acento:#49DFB7; --borde:rgba(17,19,18,.10);
             --fuente:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color-scheme:light; }
     @media (prefers-color-scheme: dark) {
       :root { --fondo:#0A0A0A; --tarjeta:#18181A; --texto:#EDEFEE; --suave:#A1A8A4; --borde:rgba(255,255,255,.09); color-scheme:dark; }
@@ -101,7 +101,7 @@ module.exports = function (req, res) {
     .tramo { display:flex; gap:12px; }
     .linea { display:flex; flex-direction:column; align-items:center; width:14px; }
     .punto { width:14px; height:14px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px var(--borde); flex:none; }
-    .verde { background:#4FD184; } .rojo { background:#C62828; }
+    .verde { background:#24DBAA; } .rojo { background:#C62828; }
     .rayitas { flex:1; width:2px; min-height:26px; margin:4px 0;
                background:repeating-linear-gradient(var(--suave) 0 5px, transparent 5px 9px); opacity:.7; }
     .lugar small { display:block; font-size:12px; color:var(--suave); }
@@ -115,7 +115,7 @@ module.exports = function (req, res) {
 </head>
 <body>
   <main>
-    <div class="marca"><img src="/img/icono-192.png?v=3" alt="">TeArrimo</div>
+    <div class="marca"><img src="/img/icono-192.png?v=5" alt="">TeArrimo</div>
     ${valido ? `
     <h1>Este es el viaje recomendado</h1>
     <div class="tramo">
