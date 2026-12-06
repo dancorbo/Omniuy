@@ -136,39 +136,55 @@ let horaDeBusqueda = null; // minutoDelDia de cuando se buscó (las horas se cue
 
 function mensaje(html) { resultado.innerHTML = `<p class="provisorio">${html}</p>`; }
 
+let pedidoViaje = 0;
 async function buscarViaje() {
+  const miPedido = ++pedidoViaje;
   lista.hidden = true;
   if (!desde && campoDesde.value.trim()) { avisar('Elegí «Desde» de la lista.'); campoDesde.focus(); return; }
   if (!hasta) { avisar(campoHasta.value.trim() ? 'Elegí «Hasta» de la lista.' : 'Escribí a dónde vas.'); campoHasta.focus(); return; }
   if (!desde) desde = { nombre: MI_UBICACION, lngLat: null };
+  // El en vivo del viaje anterior ya no corresponde
+  pararElEnVivo();
   let origen = desde.lngLat;
-  if (!origen) {
+  let destino = hasta.lngLat;
+  if (!origen || !destino) {
+    // «Mi ubicación» puede estar en Desde o (después de ⇅) en Hasta
     mensaje('Buscando tu ubicación…');
-    origen = await obtenerUbicacion();
-    if (!origen) { mensaje('Sin tu ubicación no puedo saber desde dónde salís: escribilo en «Desde».'); return; }
+    const aca = await obtenerUbicacion();
+    if (miPedido !== pedidoViaje) return;
+    if (!aca) { mensaje('Sin tu ubicación no puedo saber dónde estás: escribí el lugar en vez de «Mi ubicación».'); return; }
+    origen = origen || aca;
+    destino = destino || aca;
   }
   if (estadoMotor() === 'cargando') {
     mensaje('Cargando el planificador… (unos segundos, la primera vez)');
     await cuandoEsteListo();
+    if (miPedido !== pedidoViaje) return;
     if (estadoMotor() === 'error') { mensaje('No se pudo cargar el planificador. Probá recargar la página.'); return; }
   }
   mensaje('Buscando las mejores opciones…');
   const ahora = ahoraEnMontevideo();
-  horaDeBusqueda = ahora.minutoDelDia;
+  let nuevas;
   try {
-    opciones = await pedir('planificar', {
-      oLat: origen[1], oLon: origen[0], dLat: hasta.lngLat[1], dLon: hasta.lngLat[0], ...ahora, prioridad,
+    nuevas = await pedir('planificar', {
+      oLat: origen[1], oLon: origen[0], dLat: destino[1], dLon: destino[0], ...ahora, prioridad,
     });
   } catch (e) {
     console.error(e);
-    mensaje('Algo salió mal al buscar el viaje. Probá de nuevo.');
+    if (miPedido === pedidoViaje) mensaje('Algo salió mal al buscar el viaje. Probá de nuevo.');
     return;
   }
+  // Mientras se calculaba se pidió otro viaje: este ya no sirve
+  if (miPedido !== pedidoViaje) return;
+  opciones = nuevas;
+  horaDeBusqueda = ahora.minutoDelDia;
   origenUsado = origen;
+  destinoUsado = destino;
   mostrarOpciones();
   empezarEnVivo();
 }
 let origenUsado = null;
+let destinoUsado = null;
 
 // ---------- Horas y textos ----------
 function hora(minDesdeAhora) {
@@ -246,11 +262,16 @@ let planDelEnVivo = 0;
 const CADA_MS_PLAN = 30000;
 const MAXIMO_EN_VIVO_MIN = 60; // después de una hora el plan ya no sirve: no se pregunta más
 
-function empezarEnVivo() {
+function pararElEnVivo() {
   if (pararEnVivo) pararEnVivo();
   pararEnVivo = null;
+  planDelEnVivo++;
   enVivo = new Map();
   ponerBuses('plan', []);
+}
+
+function empezarEnVivo() {
+  pararElEnVivo();
   if (!opciones.some((o) => o.tramos.some((t) => t.tipo === 'omnibus'))) return;
   const miPlan = ++planDelEnVivo;
   const empezo = Date.now();
@@ -314,7 +335,8 @@ function abrirPasoAPaso(i) {
     `<ol class="pasos">${filas.join('')}</ol>` +
     '<button class="ir-aca" id="compartirViaje"><svg class="ic"><use href="#i-compartir"/></svg> Compartir este viaje</button>' +
     '<p class="pie-tarjeta">Horarios teóricos. En la app, el viaje en curso te avisa cuándo bajarte.</p>',
-    () => dibujar(opciones[0], true),
+    // Con ←, el mapa vuelve a la primera opción; si otra cosa ocupó el panel (una parada, una línea), no se mueve
+    (reemplazado) => dibujar(opciones[0], !reemplazado),
   );
   dibujar(o, true);
   $('#compartirViaje').onclick = compartir;
@@ -325,7 +347,7 @@ function abrirPasoAPaso(i) {
 async function compartir() {
   const coords = ([lon, lat]) => `${lat.toFixed(5)},${lon.toFixed(5)}`;
   const datos = new URLSearchParams({ o: coords(origenUsado), on: desde.nombre === MI_UBICACION ? 'Punto de partida' : desde.nombre,
-    d: coords(hasta.lngLat), dn: hasta.nombre });
+    d: coords(destinoUsado), dn: hasta.nombre === MI_UBICACION ? 'Destino' : hasta.nombre });
   const enlace = `https://www.tearrimo.app/viaje?${datos}`;
   const texto = `Cómo llegar a ${hasta.nombre} en ómnibus`;
   try {
@@ -370,7 +392,7 @@ function geojsonDe(o) {
   }
   const primero = o.tramos[0]?.puntos[0] || origenUsado;
   const ultimoT = o.tramos[o.tramos.length - 1];
-  const ultimo = ultimoT?.puntos[ultimoT.puntos.length - 1] || hasta?.lngLat;
+  const ultimo = ultimoT?.puntos[ultimoT.puntos.length - 1] || destinoUsado;
   if (primero) features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: primero }, properties: { tipo: 'origen' } });
   if (ultimo) features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: ultimo }, properties: { tipo: 'destino' } });
   // Subidas y bajadas

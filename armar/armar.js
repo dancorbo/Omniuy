@@ -20,16 +20,17 @@ document.querySelectorAll('.pestana').forEach((p) => p.onclick = () => {
   const anterior = alVolverPanel;
   alVolverPanel = null;
   $('#vista-extra').innerHTML = '';
-  if (anterior) anterior();
+  if (anterior) anterior(true);
   mostrarVista(pestanaActual);
 });
 
-// Muestra `html` en el panel con una flecha para volver; `alVolver` se llama al volver.
+// Muestra `html` en el panel con una flecha para volver; `alVolver(reemplazado)` se llama cuando se va: con ← o
+// tocando el mapa (false), o porque otra cosa ocupó su lugar o se cambió de pestaña (true: no mover el mapa).
 function mostrarEnPanel(html, alVolver) {
   // Lo que estaba en el panel se va: que limpie lo suyo (por ejemplo, la línea dibujada en el mapa)
   const anterior = alVolverPanel;
   alVolverPanel = null;
-  if (anterior) anterior();
+  if (anterior) anterior(true);
   alVolverPanel = alVolver || null;
   const extra = $('#vista-extra');
   extra.innerHTML = `<button class="volver" id="volver-panel" aria-label="Volver">←</button><div id="cuerpo-panel">${html}</div>`;
@@ -41,7 +42,7 @@ function volverDelPanel() {
   alVolverPanel = null;
   $('#vista-extra').innerHTML = '';
   mostrarVista(pestanaActual);
-  if (cb) cb();
+  if (cb) cb(false);
 }
 
 // ---------- Celular: la hoja sube y baja ----------
@@ -85,6 +86,8 @@ function alCargarEstilo(fn) {
 mapa.on('style.load', () => {
   estiloCargado = true;
   alCargarEstiloFns.forEach((fn) => fn());
+  // Los ómnibus en vivo, arriba de las capas que se agregaron después (viaje, línea)
+  if (mapa.getLayer('buses-fondo')) { mapa.moveLayer('buses-fondo'); mapa.moveLayer('buses-numero'); }
 });
 
 let pedidoDeTema = 0;

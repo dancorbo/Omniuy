@@ -1,6 +1,6 @@
 // Armá tu viaje (local), etapa 3: la pestaña «Líneas» como en la app: buscador por número o a dónde va, las 10 más
 // frecuentes y la línea entera en el mapa (sus sentidos y sus paradas).
-import { mapa, mostrarEnPanel, alCargarEstilo, esc, elegirEnMapa, ponerBuses, cadaTanto } from './armar.js';
+import { mapa, mostrarEnPanel, alCargarEstilo, esc, elegirEnMapa, ponerBuses, cadaTanto, avisar } from './armar.js';
 import { pedir, cuandoEsteListo, estadoMotor, chapa, oscurecer, margenesMapa } from './viaje.js';
 
 const $ = (s) => document.querySelector(s);
@@ -59,6 +59,7 @@ async function abrirLinea(nombre) {
     console.error(e);
     return;
   }
+  if (!datos.sentidos.length) { avisar(`No tenemos el recorrido de la línea ${nombre}.`); return; }
   lineaAbierta = datos;
   sentidoElegido = -1;
   pintarLinea(true);
