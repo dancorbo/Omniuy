@@ -1,5 +1,6 @@
 // Armá tu viaje (local): la página con el mapa de la app y el panel.
 import { pedir, cuandoEsteListo, estadoMotor } from './trabajador.js';
+import { BASE_MOTOR } from './donde.js';
 
 // Para la tarea siguiente expone: `mapa`, `mostrarEnPanel(html, alVolver)`, `volverDelPanel()` y #contenido-panel.
 
@@ -56,8 +57,8 @@ let oscuro = matchMedia('(prefers-color-scheme: dark)').matches;
 
 // ---------- El mapa, con el estilo de la app ----------
 async function cargarEstilo(esOscuro) {
-  const base = new URL('motor/mapa/', location.href).href;
-  const texto = await (await fetch(`motor/mapa/estilo_${esOscuro ? 'oscuro' : 'claro'}.json`)).text();
+  const base = `${BASE_MOTOR}mapa/`;
+  const texto = await (await fetch(`${base}estilo_${esOscuro ? 'oscuro' : 'claro'}.json`)).text();
   return JSON.parse(texto.replaceAll('asset://mapa/', base));
 }
 
@@ -172,7 +173,7 @@ function avisar(texto) {
 // ---------- Horarios: el motor compilado corre en el navegador ----------
 const MSG_CARGANDO = 'Cargando horarios… (unos segundos, la primera vez)';
 const MSG_ERROR = 'No se pudieron cargar los horarios. Probá recargar la página.';
-const URL_PARADAS = new URL('motor/datos/paradas.geojson', location.href).href;
+const URL_PARADAS = `${BASE_MOTOR}datos/paradas.geojson`;
 
 // Lo último que calculó el motor para la parada abierta: {id, aviso, filas} (null = todavía nada)
 let proximos = null;

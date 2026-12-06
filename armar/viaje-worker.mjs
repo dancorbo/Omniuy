@@ -19,6 +19,8 @@ async function busesDe(lineas) {
   return r.text();
 }
 
+import { BASE_MOTOR } from './donde.js';
+
 let motor = null;
 let contenidosCargados = null;
 let motorHorarios = null;
@@ -27,9 +29,9 @@ const cola = [];
 
 async function cargar() {
   try {
-    const { MotorViaje, Motor } = await import('./motor/motor.mjs');
+    const { MotorViaje, Motor } = await import(`${BASE_MOTOR}motor.mjs`);
     const contenidos = await Promise.all(ARCHIVOS.map(async (n) => {
-      const r = await fetch(`motor/datos/${n}`);
+      const r = await fetch(`${BASE_MOTOR}datos/${n}`);
       if (!r.ok) throw new Error(`${n}: HTTP ${r.status}`);
       return new Int8Array(await r.arrayBuffer());
     }));
