@@ -7,10 +7,10 @@
  * - La arma el servidor (no el navegador) porque WhatsApp lee de acá la tarjeta de la vista previa (título y texto con
  *   los nombres del viaje) y no ejecuta programas de la página.
  *
- * Mientras la app no esté publicada en Google Play: EN_GOOGLE_PLAY = false ("Muy pronto en Google Play").
+ * EN_GOOGLE_PLAY = true: la app está publicada. Si se vuelve a pausar, poner false ("Muy pronto en Google Play").
  */
 
-const EN_GOOGLE_PLAY = false;
+const EN_GOOGLE_PLAY = true;
 const PAQUETE = 'app.omniuy';
 const GOOGLE_PLAY = 'https://play.google.com/store/apps/details?id=' + PAQUETE;
 const SITIO = 'https://www.tearrimo.app';
