@@ -331,10 +331,20 @@ function ponerEnVivoParada(id, lista) {
 
 // Ómnibus en vivo en el mapa: cada parte de la página (parada, línea, viaje) pone los suyos y se ven todos juntos
 const busesPorDueno = new Map();
+// Con una línea abierta se ven solo sus ómnibus; con un viaje en el mapa, solo el que te sirve (como la app). Si no,
+// los de la parada abierta y los de cerca
+const soloDe = new Set();
+function soloLosDe(dueno, si) {
+  if (si) soloDe.add(dueno); else soloDe.delete(dueno);
+  ponerBuses(dueno, busesPorDueno.get(dueno) || []);
+}
 function geojsonBuses() {
   const vistos = new Set();
   const features = [];
-  for (const lista of busesPorDueno.values()) {
+  const manda = soloDe.has('linea') ? 'linea' : soloDe.has('plan') ? 'plan' : null;
+  for (const [dueno, lista] of busesPorDueno) {
+    // Los de la parada abierta se ven siempre (son los que la tarjeta dice que vienen)
+    if (manda && dueno !== manda && dueno !== 'parada') continue;
     for (const b of lista) {
       const clave = `${b.linea}|${b.coche ?? `${b.lon},${b.lat}`}`;
       if (vistos.has(clave)) continue;
@@ -466,5 +476,5 @@ cargarParadas();
 
 export {
   mapa, mostrarEnPanel, volverDelPanel, alCargarEstilo, avisar, esc, ahoraEnMontevideo, obtenerUbicacion,
-  nombreDeParada, paradasPorId, abrirParada, elegirEnMapa, ponerEnVivoParada, ponerBuses, cadaTanto,
+  nombreDeParada, paradasPorId, abrirParada, elegirEnMapa, ponerEnVivoParada, ponerBuses, soloLosDe, cadaTanto,
 };

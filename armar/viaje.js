@@ -1,7 +1,7 @@
 // Armá tu viaje (local), etapa 2: Desde / Hasta con el buscador de la app, las opciones del planificador de la app y
 // el paso a paso con el viaje dibujado en el mapa. El cálculo corre por detrás (viaje-worker.mjs).
 import {
-  mapa, mostrarEnPanel, alCargarEstilo, avisar, esc, ahoraEnMontevideo, obtenerUbicacion, ponerBuses, cadaTanto,
+  mapa, mostrarEnPanel, alCargarEstilo, avisar, esc, ahoraEnMontevideo, obtenerUbicacion, ponerBuses, soloLosDe, cadaTanto,
 } from './armar.js';
 
 const $ = (s) => document.querySelector(s);
@@ -437,6 +437,7 @@ function dibujar(o, encuadrar = false) {
   dibujado = o;
   const fuente = mapa.getSource('viaje');
   if (fuente) fuente.setData(geojsonDe(o));
+  soloLosDe('plan', !!o);
   mostrarBusDelPlan();
   if (!o || !encuadrar) return;
   const todos = o.tramos.flatMap((t) => t.puntos);
