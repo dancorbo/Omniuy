@@ -53,7 +53,10 @@ $('#manija').onclick = () => {
 };
 
 // ---------- Tema claro / oscuro ----------
-let oscuro = matchMedia('(prefers-color-scheme: dark)').matches;
+// El mismo que la página: el elegido con el botón sol/luna (localStorage «tema», ya puesto por /js/tema-inicio.js en
+// data-theme) o, si no se eligió, el del celular
+const temaElegido = document.documentElement.getAttribute('data-theme');
+let oscuro = temaElegido ? temaElegido === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
 
 // ---------- El mapa, con el estilo de la app ----------
 async function cargarEstilo(esOscuro) {
@@ -104,7 +107,10 @@ $('#botonTema').onclick = async () => {
   }
   if (miPedido !== pedidoDeTema) return; // llegó un pedido más nuevo
   oscuro = nuevoOscuro;
-  document.documentElement.dataset.tema = oscuro ? 'oscuro' : 'claro';
+  document.documentElement.setAttribute('data-theme', oscuro ? 'dark' : 'light');
+  try { localStorage.setItem('tema', oscuro ? 'dark' : 'light'); } catch (e) { /* sin guardar: vale esta visita */ }
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', oscuro ? '#0A0A0A' : '#F6F7F6');
+  $('#botonTema').setAttribute('aria-label', oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
   estiloCargado = false;
   mapa.setStyle(estilo, { diff: false }); // sin diff: así siempre se dispara 'style.load'
 };
@@ -536,7 +542,7 @@ mapa.on('styleimagemissing', (e) => {
   const radio = 8.8 * d;
   const redondeado = (x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
   if (verde) {
-    c.fillStyle = '#75CE8C';
+    c.fillStyle = '#49DFB7';
     redondeado(0, 0, lienzo.width, lienzo.height, radio + verde);
   }
   c.fillStyle = '#ffffff';
