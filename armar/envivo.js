@@ -1,7 +1,7 @@
 // Armá tu viaje (local), etapa 4: en vivo en la tarjeta de una parada (cada 20 s, como la app): «llega en N min ● en
 // vivo» y dónde vienen esos ómnibus en el mapa; y los ómnibus cerca. El viaje y las líneas tienen el suyo en viaje.js
 // y lineas.js.
-import { mapa, ahoraEnMontevideo, ponerEnVivoParada, ponerBuses, cadaTanto, textoCorto, textoMinutosBus } from './armar.js';
+import { mapa, ahoraEnMontevideo, ponerEnVivoParada, ponerBuses, cadaTanto, textoCorto, textoMinutosBus, ajustes } from './armar.js';
 import { pedir, cuandoEsteListo, estadoMotor } from './trabajador.js';
 
 const CADA_MS = 20000;
@@ -44,7 +44,8 @@ function cajaVisible() {
 function revisarZona() {
   clearTimeout(esperaZona);
   if (pararCerca) { pararCerca(); pararCerca = null; }
-  if (mapa.getZoom() < ZOOM_LEJOS) { ponerBuses('cerca', []); return; }
+  // Apagado en los ajustes del mapa, o muy de lejos: ninguno
+  if (!ajustes.omnibusCerca || mapa.getZoom() < ZOOM_LEJOS) { ponerBuses('cerca', []); return; }
   // Esperar a que el mapa se quede quieto antes de pedir (si no, al viajar por el mapa salían muchos pedidos)
   esperaZona = setTimeout(async () => {
     if (estadoMotor() === 'cargando') await cuandoEsteListo();
@@ -60,4 +61,5 @@ function revisarZona() {
 }
 mapa.on('moveend', revisarZona);
 mapa.on('load', revisarZona);
+document.addEventListener('ajustes-del-mapa', revisarZona);
 revisarZona();

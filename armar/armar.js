@@ -350,6 +350,32 @@ function soloLosDe(dueno, si) {
 // Cada ómnibus se desliza por la calle desde donde se lo ve hasta su lugar nuevo, en vez de saltar: solo el DIBUJO, por
 // el camino que da el motor (sobre su recorrido). Dura un poco más que lo que tarda el dato siguiente, como en la app
 const DESLIZAR_MS = { cerca: 16500, linea: 11500, parada: 11500, plan: 8000 };
+
+// ---------- Ajustes del mapa (como la sección «Mapa» de Ajustes de la app; pedido del usuario 2026-12-06) ----------
+// Se guardan en este navegador. Los dos vienen prendidos, como en la app
+function leerAjuste(clave) {
+  try { return localStorage.getItem(clave) !== 'no'; } catch (e) { return true; }
+}
+const ajustes = { omnibusCerca: leerAjuste('omnibusCerca'), omnibusEnMovimiento: leerAjuste('omnibusEnMovimiento') };
+{
+  const boton = $('#botonAjustes');
+  const menu = $('#menuAjustes');
+  const abrir = (si) => { menu.hidden = !si; boton.setAttribute('aria-expanded', String(si)); };
+  boton.onclick = (e) => { e.stopPropagation(); abrir(menu.hidden); };
+  document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target)) abrir(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') abrir(false); });
+  for (const [id, clave] of [['#ajusteOmnibusCerca', 'omnibusCerca'], ['#ajusteOmnibusMovimiento', 'omnibusEnMovimiento']]) {
+    const casilla = $(id);
+    casilla.checked = ajustes[clave];
+    casilla.onchange = () => {
+      ajustes[clave] = casilla.checked;
+      try { localStorage.setItem(clave, casilla.checked ? 'si' : 'no'); } catch (e) { /* vale esta visita */ }
+      // Sin movimiento: los que se estaban deslizando quedan donde están de verdad
+      if (clave === 'omnibusEnMovimiento' && !casilla.checked) { tramos.clear(); dibujarBuses(performance.now()); }
+      document.dispatchEvent(new CustomEvent('ajustes-del-mapa'));
+    };
+  }
+}
 // Las capas de los ómnibus (de abajo hacia arriba) y desde qué zoom los de la zona llevan su rumbo
 const CAPAS_BUSES = ['buses-lejos', 'buses-cerca', 'buses'];
 const ZOOM_TEXTO_CERCA = 14;
@@ -523,7 +549,7 @@ function ponerBuses(dueno, lista) {
   const ahora = performance.now();
   if (lista && lista.length) busesPorDueno.set(dueno, lista); else busesPorDueno.delete(dueno);
   // De lejos (muchos ómnibus y el movimiento casi no se nota) los de la zona saltan: así el celular no se cansa
-  const deslizar = dueno === 'cerca' && mapa.getZoom() < 13.5 ? 0 : (DESLIZAR_MS[dueno] ?? 8000);
+  const deslizar = !ajustes.omnibusEnMovimiento || (dueno === 'cerca' && mapa.getZoom() < 13.5) ? 0 : (DESLIZAR_MS[dueno] ?? 8000);
   for (const b of lista || []) if (b.id != null) nuevoTramo(b, deslizar, ahora);
   // Los que ya no se ven en ningún lado se olvidan (al volver aparecen donde están)
   const enUso = new Set([...busesPorDueno.values()].flat().map((b) => b.id).filter((id) => id != null));
@@ -702,5 +728,5 @@ cargarParadas();
 export {
   mapa, mostrarEnPanel, volverDelPanel, alCargarEstilo, avisar, esc, ahoraEnMontevideo, obtenerUbicacion,
   nombreDeParada, paradasPorId, abrirParada, elegirEnMapa, ponerEnVivoParada, ponerBuses, soloLosDe, cadaTanto,
-  textoCorto, textoMinutosBus, verBus,
+  textoCorto, textoMinutosBus, verBus, ajustes,
 };
