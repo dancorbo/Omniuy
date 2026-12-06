@@ -135,7 +135,21 @@ $('#formViaje').onsubmit = (e) => { e.preventDefault(); buscarViaje(); };
 
 // ---------- Buscar el viaje ----------
 const resultado = $('#resultadoViaje');
+const ayudaInicial = resultado.innerHTML;
 let opciones = [];
+
+// «Cancelar viaje» (pedido del usuario 2026-12-06: en la compu no había cómo sacar el viaje del mapa y volver a ver
+// todos los ómnibus en vivo): borra el destino, las opciones y el dibujo, y vuelven las paradas y los ómnibus de la zona
+const botonCancelar = $('#cancelarViaje');
+botonCancelar.onclick = () => {
+  pedidoViaje++; // si se estaba calculando un viaje, ya no se muestra
+  pararElEnVivo();
+  opciones = [];
+  dibujar(null);
+  ponerLugar('hasta', null);
+  resultado.innerHTML = ayudaInicial;
+  botonCancelar.hidden = true;
+};
 // Píldora de prioridades, como la app: 0 más rápido, 1 menos caminata, 2 menos trasbordos
 let prioridad = 0;
 const PRIORIDADES = ['Más rápido', 'Menos caminata', 'Menos trasbordos'];
@@ -150,6 +164,7 @@ async function buscarViaje() {
   if (!desde && campoDesde.value.trim()) { avisar('Elegí «Desde» de la lista.'); campoDesde.focus(); return; }
   if (!hasta) { avisar(campoHasta.value.trim() ? 'Elegí «Hasta» de la lista.' : 'Escribí a dónde vas.'); campoHasta.focus(); return; }
   if (!desde) desde = { nombre: MI_UBICACION, lngLat: null };
+  botonCancelar.hidden = false;
   // El en vivo del viaje anterior ya no corresponde
   pararElEnVivo();
   let origen = desde.lngLat;
