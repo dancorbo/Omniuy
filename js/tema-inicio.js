@@ -1,0 +1,2 @@
+/* Modo claro/oscuro antes de dibujar la página (sin parpadeo). Va sincrónico en el <head>. Copia exacta del script que estaba en línea. */
+(function(){var r=document.documentElement,t=null;try{t=localStorage.getItem("tema")}catch(e){}if(t==="light"||t==="dark")r.setAttribute("data-theme",t);var o=t?t==="dark":!!(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches),m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",o?"#0A0A0A":"#F6F7F6")})();
