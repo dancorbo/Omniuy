@@ -39,7 +39,7 @@ window.OMNIUY = {
 
   /* ---------- GOOGLE PLAY ---------- */
   googlePlay: {
-    disponible: true,             // Cambialo a true cuando la app esté publicada
+    disponible: false,            // Cambialo a true cuando la app esté publicada (si no, la web muestra un badge a una ficha que no existe)
     enlace: "https://play.google.com/store/apps/details?id=app.omniuy", // Link de la ficha en Play Store
     aviso: "¡Estamos en eso! Muy pronto vas a poder bajarla desde Google Play.",
   },
@@ -194,8 +194,8 @@ window.OMNIUY = {
       preguntas: [
         { pregunta: "¿TeArrimo es gratis?", respuesta: "Sí, descargarla y usarla es gratis: mapa, horarios, tiempo real, cómo llegar y el aviso para bajarte. TeArrimo Premium es una suscripción opcional (US$ 1,23 por mes o US$ 7,39 por año, con Google Play) con el saldo de tu tarjeta STM, el precio de todos tus viajes según tu boleto, widgets y más. Si nunca lo tuviste, el primer mes es gratis. Lo básico sigue siendo gratis, siempre." },
         { pregunta: "¿Tiene anuncios?", respuesta: "No, y no va a tener. TeArrimo no muestra anuncios en ninguna versión, ni en la gratis ni en Premium." },
-        { pregunta: "¿Qué hacen con mis datos?", respuesta: "Nada: TeArrimo no tiene cuentas, anuncios ni rastreo, y no guarda tus datos en servidores propios. Tus favoritos, viajes y el saldo de tu tarjeta STM quedan en tu celular (y en la copia de seguridad de tu cuenta de Google, si la tenés activada), y tu ubicación no se envía a TeArrimo. Todo el detalle está en la Política de privacidad, al pie de esta página." },
-        { pregunta: "¿Cómo la consigo?", respuesta: "Bajala gratis desde Google Play (solo Android): https://play.google.com/store/apps/details?id=app.omniuy\n\nErrores, ideas o críticas: soporte@tearrimo.app" },
+        { pregunta: "¿Qué hacen con mis datos?", respuesta: "Nada: TeArrimo no tiene cuentas, anuncios ni rastreo, y no guarda tus datos en servidores propios. Tus favoritos, viajes y el saldo de tu tarjeta STM quedan en tu celular (y en la copia de seguridad de tu cuenta de Google, si la tenés activada), y el enlace que armás para compartir un viaje incluye solo los puntos de origen y destino que elegiste. Todo el detalle está en la Política de privacidad, al pie de esta página." },
+        { pregunta: "¿Cómo la consigo?", respuesta: "Por ahora TeArrimo no está en Google Play: estamos en eso y te avisamos cuando esté. Mientras tanto, las descargas están pausadas.\n\nErrores, ideas o críticas: soporte@tearrimo.app" },
         { pregunta: "¿Funciona fuera de Montevideo?", respuesta: "En el área metropolitana, sí: además de las líneas urbanas de Montevideo, tiene las líneas suburbanas, con sus horarios y sus ómnibus en vivo. Las líneas locales dentro de Canelones (por ejemplo A1 o T1) y el resto del país, por ahora no." },
         { pregunta: "¿Puedo ver el saldo de mi tarjeta STM?", respuesta: "Sí, con Premium: ves el saldo y los últimos movimientos de tus tarjetas STM sin entrar cada vez a STM en línea, en la app y en un widget de la pantalla de inicio. Y con un toque vas directo a la recarga oficial de la Intendencia." },
         { pregunta: "¿Cómo cancelo Premium?", respuesta: "Cuando quieras, desde Google Play (tu foto › Pagos y suscripciones › Suscripciones › TeArrimo) o desde la app, en la pantalla de Premium › «Administrar o cancelar la suscripción». Si estás en el mes gratis y cancelás antes de que termine, no se te cobra nada. Ojo: desinstalar la app no cancela la suscripción." },
