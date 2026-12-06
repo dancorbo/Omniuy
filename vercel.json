@@ -13,6 +13,11 @@
       ],
       "destination": "https://www.tearrimo.app/:camino",
       "permanent": true
+    },
+    {
+      "source": "/armar",
+      "destination": "/armar/",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -76,7 +81,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "frame-ancestors 'none'"
+          "value": "default-src 'self'; script-src 'self' https://unpkg.com https://api.tearrimo.app; worker-src 'self' blob:; child-src 'self' blob:; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://api.tearrimo.app https://tiles.openfreemap.org https://direcciones.ide.uy; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
         },
         {
           "key": "Referrer-Policy",

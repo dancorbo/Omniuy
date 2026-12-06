@@ -209,6 +209,21 @@
         cuánta gente entra, la página cuenta las visitas con Vercel Web Analytics: no usa cookies ni identifica a quien
         visita, y solo vemos totales (cuántas visitas, desde qué país, qué páginas y desde qué sitio llegaron). La
         página no usa cookies ni publicidad.</p>
+      <p><strong>«Armá tu viaje» en la web</strong> (tearrimo.app/armar/) funciona como la app, pero en el navegador:</p>
+      <ul>
+        <li><strong>Tu ubicación</strong>: solo si tocás el botón de centrar o usás «Mi ubicación», y el navegador te
+          pide permiso antes. Se usa <strong>solo dentro de tu navegador</strong>, para el mapa y para calcular el viaje;
+          <strong>nunca se envía</strong> al servidor de TeArrimo ni a nadie más. Los viajes también se calculan en tu
+          navegador.</li>
+        <li><strong>Lo que se conecta</strong>: el navegador baja los horarios, recorridos y paradas desde el servidor
+          de TeArrimo (api.tearrimo.app), y le pide los ómnibus en vivo de las líneas que estás mirando o de la zona del
+          mapa que se ve, igual que la app (sin tu ubicación). El mapa viene de OpenFreeMap y la herramienta que lo
+          dibuja (MapLibre), de unpkg.com. Si buscás una dirección con número de puerta, se envía el texto que
+          escribiste al buscador de direcciones del Estado (IDE Uruguay). Como en cualquier conexión, esos servicios
+          pueden ver la dirección IP de tu conexión.</li>
+        <li><strong>Lo que se guarda</strong>: solo en tu navegador, si elegiste modo claro u oscuro y los ajustes del
+          mapa (ómnibus en vivo y en movimiento). No se guardan tus búsquedas ni tus viajes, y no se usan cookies.</li>
+      </ul>
 
       <h2>11. Tus derechos</h2>
       <p>De acuerdo con la Ley N.º 18.331 de Protección de Datos Personales de Uruguay, tenés derecho a acceder,
