@@ -2,8 +2,14 @@
 // el paso a paso con el viaje dibujado en el mapa. El cálculo corre por detrás (viaje-worker.mjs).
 import {
   mapa, mostrarEnPanel, alCargarEstilo, avisar, esc, ahoraEnMontevideo, obtenerUbicacion, ponerBuses, soloLosDe, cadaTanto,
-  textoMinutosBus,
+  textoMinutosBus, agregarFlechas, agregarParadasEspeciales, paradaEspecial, ocultarParadas,
 } from './armar.js';
+
+// Los colores de las paradas del viaje (NombresDelMapa.kt de la app)
+const VERDE_ORIGEN = '#24DBAA';
+const NARANJA_BUS = '#F57C00';
+const AMBAR_CAMBIO = '#F9A825';
+const ROJO_DESTINO = '#C62828';
 
 const $ = (s) => document.querySelector(s);
 const MI_UBICACION = 'Mi ubicación';
@@ -392,15 +398,39 @@ function geojsonDe(o) {
         : { tipo: 'caminata' },
     });
   }
-  const primero = o.tramos[0]?.puntos[0] || origenUsado;
+  // Las paradas del viaje, como la app (MapaScreen, «cómo llegar»): las del medio del color de su línea, sin borde; la
+  // subida al primer ómnibus con borde verde, los trasbordos naranja, donde el mismo ómnibus cambia de cartel ámbar y la
+  // bajada roja si tu destino es esa parada
+  const buses = o.tramos.filter((t) => t.tipo === 'omnibus' && t.enParadas?.length);
+  const primeroT = o.tramos[0];
   const ultimoT = o.tramos[o.tramos.length - 1];
-  const ultimo = ultimoT?.puntos[ultimoT.puntos.length - 1] || destinoUsado;
-  if (primero) features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: primero }, properties: { tipo: 'origen' } });
-  if (ultimo) features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: ultimo }, properties: { tipo: 'destino' } });
-  // Subidas y bajadas
-  for (const t of o.tramos.filter((x) => x.tipo === 'omnibus' && !x.sinBajarse)) {
-    features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: t.puntos[0] }, properties: { tipo: 'subida', color: t.color } });
+  // Sin caminar (o casi) al principio / al final: salís de la parada / tu destino es la parada
+  const origenEnParada = !!primeroT && (primeroT.tipo === 'omnibus' || primeroT.metros < 15);
+  const destinoEnParada = !!ultimoT && (ultimoT.tipo === 'omnibus' || ultimoT.metros < 15);
+  const especiales = new Set(buses.flatMap((b) => [...(b.sinBajarse ? [] : [b.idSubida]), b.idBajada]));
+  const vistas = new Set();
+  const conId = (f, id) => { f.properties.id = id; return f; };
+  for (const b of buses) {
+    for (const [id, lon, lat] of b.enParadas.slice(b.sinBajarse ? 0 : 1, -1)) {
+      if (especiales.has(id) || vistas.has(id)) continue;
+      vistas.add(id);
+      features.push(conId(paradaEspecial(lon, lat, b.color), id));
+    }
   }
+  buses.forEach((b, i) => {
+    if (!b.sinBajarse) {
+      const [id, lon, lat] = b.enParadas[0];
+      features.push(conId(paradaEspecial(lon, lat, b.color, i === 0 ? VERDE_ORIGEN : NARANJA_BUS), id));
+    }
+    const [id, lon, lat] = b.enParadas[b.enParadas.length - 1];
+    const papel = buses[i + 1]?.sinBajarse ? AMBAR_CAMBIO : i === buses.length - 1 && destinoEnParada ? ROJO_DESTINO : NARANJA_BUS;
+    features.push(conId(paradaEspecial(lon, lat, b.color, papel), id));
+  });
+  // De dónde salís y adónde vas: un punto, salvo que sea la misma parada donde subís / te bajás
+  const primero = primeroT?.puntos[0] || origenUsado;
+  const ultimo = ultimoT?.puntos[ultimoT.puntos.length - 1] || destinoUsado;
+  if (primero && !origenEnParada) features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: primero }, properties: { tipo: 'origen' } });
+  if (ultimo && !destinoEnParada) features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: ultimo }, properties: { tipo: 'destino' } });
   return { type: 'FeatureCollection', features };
 }
 
@@ -424,14 +454,19 @@ function agregarCapasViaje() {
     layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: { 'line-color': ['get', 'color'], 'line-width': ancho(2.5, 4, 6) },
   }, antes);
+  agregarFlechas('viaje-flechas', 'viaje', ['==', ['get', 'tipo'], 'omnibus']);
+  agregarParadasEspeciales('viaje-paradas', 'viaje');
+  // De dónde salís (verde) y adónde vas (rojo), como la app
   mapa.addLayer({
-    id: 'viaje-puntos', type: 'circle', source: 'viaje', filter: ['==', ['geometry-type'], 'Point'],
+    id: 'viaje-puntos', type: 'circle', source: 'viaje', filter: ['all', ['==', ['geometry-type'], 'Point'], ['has', 'tipo']],
     paint: {
-      'circle-radius': ['match', ['get', 'tipo'], 'subida', 5.5, 7.5],
-      'circle-color': ['match', ['get', 'tipo'], 'origen', '#2F7DE1', 'destino', '#E53935', ['get', 'color']],
-      'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2.5,
+      'circle-radius': 9,
+      'circle-color': ['match', ['get', 'tipo'], 'origen', VERDE_ORIGEN, ROJO_DESTINO],
+      'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2,
     },
   });
+  // Al cambiar claro/oscuro las capas nacen visibles: con un viaje, las demás paradas se vuelven a esconder
+  ocultarParadas('viaje', !!dibujado);
 }
 alCargarEstilo(agregarCapasViaje);
 
@@ -440,6 +475,8 @@ function dibujar(o, encuadrar = false) {
   const fuente = mapa.getSource('viaje');
   if (fuente) fuente.setData(geojsonDe(o));
   soloLosDe('plan', !!o);
+  // Con un viaje en el mapa, solo sus paradas (como la app; pedido del usuario 2026-12-06)
+  ocultarParadas('viaje', !!o);
   mostrarBusDelPlan();
   if (!o || !encuadrar) return;
   const todos = o.tramos.flatMap((t) => t.puntos);

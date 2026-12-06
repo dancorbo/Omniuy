@@ -2,6 +2,7 @@
 // frecuentes y la línea entera en el mapa (sus sentidos y sus paradas).
 import {
   mapa, mostrarEnPanel, alCargarEstilo, esc, elegirEnMapa, ponerBuses, soloLosDe, cadaTanto, avisar, textoCorto, verBus,
+  agregarFlechas, agregarParadasEspeciales, paradaEspecial, ocultarParadas,
 } from './armar.js';
 import { pedir, cuandoEsteListo, estadoMotor, chapa, oscurecer, margenesMapa } from './viaje.js';
 
@@ -231,7 +232,10 @@ function geojsonLinea() {
       for (const p of r.paradas) {
         if (yaPuestas.has(p.id)) continue;
         yaPuestas.add(p.id);
-        features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lon, p.lat] }, properties: { color: l.color, id: p.id } });
+        // Del color de la línea, como las paradas del medio de la app (y de cerca, el poste con el cartel de ese color)
+        const parada = paradaEspecial(p.lon, p.lat, l.color);
+        parada.properties.id = p.id;
+        features.push(parada);
       }
     }
   }
@@ -253,14 +257,9 @@ function agregarCapasLinea() {
     layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: { 'line-color': ['get', 'color'], 'line-width': ancho(1.5, 3, 5) },
   }, antes);
-  mapa.addLayer({
-    id: 'linea-paradas', type: 'circle', source: 'linea', filter: ['==', ['geometry-type'], 'Point'], minzoom: 12.5,
-    paint: {
-      'circle-color': '#ffffff', 'circle-stroke-color': ['get', 'color'],
-      'circle-radius': ['interpolate', ['linear'], ['zoom'], 12.5, 2.5, 16, 5],
-      'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 12.5, 1.5, 16, 2.5],
-    },
-  });
+  // Flechitas de sentido sobre el recorrido y sus paradas del color de la línea (como la app)
+  agregarFlechas('linea-flechas', 'linea', ['==', ['geometry-type'], 'LineString']);
+  agregarParadasEspeciales('linea-paradas', 'linea', 12.5);
   // Al cambiar claro/oscuro las capas vuelven a nacer visibles: con una línea abierta, se esconden otra vez las demás
   if (lineaAbierta) dibujarLinea();
 }
@@ -272,9 +271,11 @@ function dibujarLinea(encuadrar = false) {
   if (fuente) fuente.setData(datos);
   // Mientras se ve una línea, el viaje se esconde (y vuelve al cerrarla)
   // Y las demás paradas también: solo se ven las de la línea (como la app; pedido del usuario 2026-12-06)
-  for (const capa of ['viaje-caminata', 'viaje-borde', 'viaje-omnibus', 'viaje-puntos', 'paradas']) {
+  for (const capa of ['viaje-caminata', 'viaje-borde', 'viaje-omnibus', 'viaje-puntos', 'viaje-flechas',
+    'viaje-paradas-circulo', 'viaje-paradas-poste']) {
     if (mapa.getLayer(capa)) mapa.setLayoutProperty(capa, 'visibility', lineaAbierta ? 'none' : 'visible');
   }
+  ocultarParadas('linea', !!lineaAbierta);
   if (!encuadrar || !datos.features.length) return;
   const todos = datos.features.flatMap((f) => (f.geometry.type === 'Point' ? [f.geometry.coordinates] : f.geometry.coordinates));
   const caja = todos.reduce((b, p) => [[Math.min(b[0][0], p[0]), Math.min(b[0][1], p[1])], [Math.max(b[1][0], p[0]), Math.max(b[1][1], p[1])]],

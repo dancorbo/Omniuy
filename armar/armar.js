@@ -221,29 +221,50 @@ function ahoraEnMontevideo() {
 // ---------- Paradas en el mapa ----------
 function agregarParadas() {
   mapa.addSource('paradas', { type: 'geojson', data: datosParadas ?? { type: 'FeatureCollection', features: [] } });
+  const elegida = ['==', ['get', 'id'], paradaElegida === null ? -1 : paradaElegida];
+  // De lejos, circulitos blancos con borde gris; desde el zoom 16, postes (como la app)
   mapa.addLayer({
-    id: 'paradas', type: 'circle', source: 'paradas', minzoom: 14,
+    id: 'paradas', type: 'circle', source: 'paradas', minzoom: 14, maxzoom: ZOOM_POSTE,
     paint: {
       'circle-color': '#ffffff',
       'circle-radius': ['interpolate', ['linear'], ['zoom'], 14, 2.5, 15, 3.5, 16, 5, 18, 8],
-      'circle-stroke-color': '#546E7A',
+      'circle-stroke-color': GRIS_BORDE_PARADA,
       'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 14, 1, 16, 1.5],
     },
   });
+  const tamanoPoste = ['interpolate', ['linear'], ['zoom'], ZOOM_POSTE, 1, 18, 1.35];
   mapa.addLayer({
-    id: 'parada-elegida', type: 'circle', source: 'paradas',
-    filter: ['==', ['get', 'id'], paradaElegida === null ? -1 : paradaElegida],
+    id: 'paradas-poste', type: 'symbol', source: 'paradas', minzoom: ZOOM_POSTE, filter: ['!', elegida],
+    layout: {
+      'icon-image': iconoPoste(), 'icon-anchor': 'bottom', 'icon-offset': CORRIMIENTO_POSTE, 'icon-size': tamanoPoste,
+      'icon-allow-overlap': true, 'icon-ignore-placement': true,
+    },
+  });
+  // La elegida: círculo verde de lejos, poste con el cartel verde de cerca (se ve aunque las demás estén escondidas)
+  mapa.addLayer({
+    id: 'parada-elegida', type: 'circle', source: 'paradas', maxzoom: ZOOM_POSTE, filter: elegida,
     paint: {
       'circle-color': '#24DBAA', 'circle-radius': 9,
       'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2,
     },
   });
+  mapa.addLayer({
+    id: 'parada-elegida-poste', type: 'symbol', source: 'paradas', minzoom: ZOOM_POSTE, filter: elegida,
+    layout: {
+      'icon-image': iconoPoste('', '', true), 'icon-anchor': 'bottom', 'icon-offset': CORRIMIENTO_POSTE, 'icon-size': tamanoPoste,
+      'icon-allow-overlap': true, 'icon-ignore-placement': true,
+    },
+  });
+  ocultarParadas(null, false); // al cambiar claro/oscuro las capas nacen visibles: se vuelven a esconder si hace falta
 }
 alCargarEstilo(agregarParadas);
 
 function elegirEnMapa(id) {
   paradaElegida = id;
-  if (mapa.getLayer('parada-elegida')) mapa.setFilter('parada-elegida', ['==', ['get', 'id'], id === null ? -1 : id]);
+  const es = ['==', ['get', 'id'], id === null ? -1 : id];
+  if (mapa.getLayer('parada-elegida')) mapa.setFilter('parada-elegida', es);
+  if (mapa.getLayer('parada-elegida-poste')) mapa.setFilter('parada-elegida-poste', es);
+  if (mapa.getLayer('paradas-poste')) mapa.setFilter('paradas-poste', ['!', es]);
 }
 
 mapa.on('click', (e) => {
@@ -257,7 +278,8 @@ mapa.on('click', (e) => {
   }
   if (globito) { cerrarGlobito(); return; }
   // Las paradas (con una línea abierta, solo se ven las suyas)
-  const capasParadas = ['paradas', 'linea-paradas'].filter((c) => mapa.getLayer(c));
+  const capasParadas = ['paradas', 'paradas-poste', 'parada-elegida', 'parada-elegida-poste', 'linea-paradas-circulo',
+    'linea-paradas-poste', 'viaje-paradas-circulo', 'viaje-paradas-poste'].filter((c) => mapa.getLayer(c) && mapa.getLayoutProperty(c, 'visibility') !== 'none');
   const hit = capasParadas.length
     ? mapa.queryRenderedFeatures([[x - 14, y - 14], [x + 14, y + 14]], { layers: capasParadas })
     : [];
@@ -273,8 +295,10 @@ mapa.on('click', (e) => {
     volverDelPanel(); // tocar el mapa vuelve al panel anterior
   }
 });
-mapa.on('mousemove', 'paradas', () => { mapa.getCanvas().style.cursor = 'pointer'; });
-mapa.on('mouseleave', 'paradas', () => { mapa.getCanvas().style.cursor = ''; });
+for (const capa of ['paradas', 'paradas-poste', 'linea-paradas-circulo', 'linea-paradas-poste', 'viaje-paradas-circulo', 'viaje-paradas-poste']) {
+  mapa.on('mousemove', capa, () => { mapa.getCanvas().style.cursor = 'pointer'; });
+  mapa.on('mouseleave', capa, () => { mapa.getCanvas().style.cursor = ''; });
+}
 
 // ---------- Tarjeta de parada ----------
 function esc(t) {
@@ -492,7 +516,9 @@ function geojsonBuses(ahora = performance.now()) {
   const vistos = new Set();
   const features = [];
   busesPorClave.clear();
-  const manda = soloDe.has('linea') ? 'linea' : soloDe.has('plan') ? 'plan' : null;
+  // Con una parada abierta (y sin línea ni viaje), solo los que pasan por ella, de lejos y de cerca (pedido del usuario
+  // 2026-12-06)
+  const manda = soloDe.has('linea') ? 'linea' : soloDe.has('plan') ? 'plan' : soloDe.has('parada') ? 'parada' : null;
   for (const [dueno, lista] of busesPorDueno) {
     // Los de la parada abierta se ven siempre (son los que la tarjeta dice que vienen)
     if (manda && dueno !== manda && dueno !== 'parada') continue;
@@ -604,6 +630,136 @@ mapa.on('styleimagemissing', (e) => {
   if (!mapa.hasImage(e.id)) mapa.addImage(e.id, c.getImageData(0, 0, lienzo.width, lienzo.height), { pixelRatio: d });
 });
 
+// ---------- Dibujos de la app: el poste de parada y la flechita de sentido (CapasMapa.kt) ----------
+// «poste|cartel|borde|oscuro|elegida» (cartel y borde vacíos = la común: blanca con borde gris) y «flecha-sentido». En las
+// medidas de la app (dp = px de la web): 22 × 30, el pie del poste en (5,5; 29)
+const GRIS_BORDE_PARADA = '#546E7A';
+const POSTE = { ancho: 22, alto: 30, x: 5.5, pie: 29 };
+mapa.on('styleimagemissing', (e) => {
+  const d = Math.max(2, Math.ceil(window.devicePixelRatio || 1));
+  let lienzo;
+  if (e.id === 'flecha-sentido') {
+    // Una «>» blanca con borde negro, acostada: el mapa la gira para que apunte hacia donde sigue la línea
+    const lado = 12;
+    lienzo = document.createElement('canvas');
+    lienzo.width = lienzo.height = lado * d;
+    const c = lienzo.getContext('2d');
+    c.scale(d, d);
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    const trazo = (color, ancho) => {
+      c.strokeStyle = color; c.lineWidth = ancho;
+      c.beginPath(); c.moveTo(lado * 0.32, lado * 0.2); c.lineTo(lado * 0.68, lado * 0.5); c.lineTo(lado * 0.32, lado * 0.8); c.stroke();
+    };
+    trazo('#000000', 2.6 + 2 * 1.2);
+    trazo('#ffffff', 2.6);
+  } else if (e.id.startsWith('poste|')) {
+    const [, cartel, borde, oscuroTxt, elegidaTxt] = e.id.split('|');
+    const oscuroPoste = oscuroTxt === '1';
+    const elegida = elegidaTxt === '1';
+    lienzo = document.createElement('canvas');
+    lienzo.width = POSTE.ancho * d; lienzo.height = POSTE.alto * d;
+    const c = lienzo.getContext('2d');
+    c.scale(d, d);
+    const rect = (x, y, w, h, r, fondo, colorBorde, grosor) => {
+      c.beginPath(); c.roundRect(x, y, w, h, r);
+      if (fondo) { c.fillStyle = fondo; c.fill(); }
+      c.strokeStyle = colorBorde; c.lineWidth = grosor; c.stroke();
+    };
+    // Sombrita en el pie
+    c.fillStyle = GRIS_BORDE_PARADA; c.globalAlpha = 0.5;
+    c.beginPath(); c.ellipse(POSTE.x, POSTE.pie, 3.2, 1, 0, 0, 2 * Math.PI); c.fill();
+    c.globalAlpha = 1;
+    // Poste: gris oscuro en el mapa claro, blanco con borde gris en el oscuro
+    const poste = oscuroPoste ? '#ffffff' : '#37474F';
+    rect(4.2, 2.5, 2.6, 26.5, 1.2, poste, oscuroPoste ? GRIS_BORDE_PARADA : poste, 1.2);
+    // Cartel
+    rect(7.4, 1.6, 14, 13, 2.2, cartel || (elegida ? '#24DBAA' : '#ffffff'), borde || GRIS_BORDE_PARADA, borde ? 2.2 : 1.3);
+    // Ómnibus de frente: carrocería, parabrisas y dos ruedas
+    const dibujo = elegida || cartel ? '#ffffff' : GRIS_BORDE_PARADA;
+    const x = 11.2, y = 4.6, w = 6.8, h = w * 0.82;
+    rect(x, y, w, h * 0.8, w * 0.16, null, dibujo, 1.1);
+    c.lineCap = 'round';
+    const linea = (x1, y1, x2, y2, grosor) => { c.lineWidth = grosor; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); };
+    linea(x + w * 0.12, y + h * 0.42, x + w * 0.88, y + h * 0.42, 1);
+    linea(x + w * 0.25, y + h * 0.8, x + w * 0.25, y + h * 0.98, 1.3);
+    linea(x + w * 0.75, y + h * 0.8, x + w * 0.75, y + h * 0.98, 1.3);
+  } else {
+    return;
+  }
+  if (!mapa.hasImage(e.id)) mapa.addImage(e.id, lienzo.getContext('2d').getImageData(0, 0, lienzo.width, lienzo.height), { pixelRatio: d });
+});
+// El nombre del poste de esos colores (para el mapa claro u oscuro que se ve ahora)
+const iconoPoste = (cartel = '', borde = '', elegida = false) => `poste|${cartel}|${borde}|${oscuro ? 1 : 0}|${elegida ? 1 : 0}`;
+// De cerca (desde este zoom) las paradas son postes; más lejos, circulitos (ZOOM_PARADAS_POSTE de la app)
+const ZOOM_POSTE = 16;
+// El ancla «abajo» queda en el medio del dibujo: se corre para que el pie del poste caiga en la parada
+const CORRIMIENTO_POSTE = [POSTE.ancho / 2 - POSTE.x, POSTE.alto - POSTE.pie];
+
+// Flechitas de sentido sobre las líneas de [fuente] (solo de cerca, como la app)
+function agregarFlechas(id, fuente, filtro) {
+  if (mapa.getLayer(id)) return;
+  mapa.addLayer({
+    id, type: 'symbol', source: fuente, minzoom: 13, filter: filtro,
+    layout: {
+      'symbol-placement': 'line', 'symbol-spacing': ['interpolate', ['linear'], ['zoom'], 13, 60, 18, 110],
+      'icon-image': 'flecha-sentido', 'icon-rotation-alignment': 'map',
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 1, 18, 1.5],
+      'icon-allow-overlap': true, 'icon-ignore-placement': true,
+    },
+  });
+}
+
+/**
+ * Las paradas especiales de un viaje o una línea (ParadaEspecial de la app) en la fuente [fuente]: cada una con su
+ * «relleno» (el color de la línea), «borde» (su papel), «trazo» y «delMedio». De lejos, círculos; de cerca, el poste con
+ * el cartel de esos colores. Devuelve los nombres de las capas (para esconderlas juntas).
+ */
+function agregarParadasEspeciales(prefijo, fuente, minzoom = 0, antes = undefined) {
+  const delMedio = ['==', ['get', 'delMedio'], true];
+  // Solo los puntos que son paradas (la fuente puede tener también las líneas)
+  const filter = ['has', 'relleno'];
+  if (!mapa.getLayer(`${prefijo}-circulo`)) {
+    mapa.addLayer({
+      id: `${prefijo}-circulo`, type: 'circle', source: fuente, minzoom, maxzoom: ZOOM_POSTE, filter,
+      paint: {
+        'circle-color': ['get', 'relleno'], 'circle-stroke-color': ['get', 'borde'], 'circle-stroke-width': ['get', 'trazo'],
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, ['case', delMedio, 3, 8], 16, ['case', delMedio, 6, 8]],
+      },
+    }, antes);
+    mapa.addLayer({
+      id: `${prefijo}-poste`, type: 'symbol', source: fuente, minzoom: ZOOM_POSTE, filter,
+      layout: {
+        'icon-image': ['get', 'icono'], 'icon-anchor': 'bottom', 'icon-offset': CORRIMIENTO_POSTE,
+        'icon-allow-overlap': true, 'icon-ignore-placement': true,
+        // Las especiales (subida, trasbordo, bajada) arriba de las del medio
+        'symbol-sort-key': ['case', delMedio, 0, 1],
+        'icon-size': ['interpolate', ['linear'], ['zoom'], ZOOM_POSTE, ['case', delMedio, 1, 1.15], 18, ['case', delMedio, 1.35, 1.5]],
+      },
+    });
+  }
+  return [`${prefijo}-circulo`, `${prefijo}-poste`];
+}
+/** Una parada especial como Feature: [papel] = color del borde (null = del medio, sin borde). */
+function paradaEspecial(lon, lat, colorLinea, papel = null) {
+  const delMedio = papel === null;
+  return {
+    type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] },
+    properties: {
+      relleno: colorLinea, borde: papel ?? colorLinea, trazo: delMedio ? 0 : 3, delMedio,
+      icono: iconoPoste(colorLinea, papel ?? colorLinea),
+    },
+  };
+}
+
+// Las demás paradas se esconden mientras se ve un viaje o una línea (como la app); cada parte avisa con su nombre
+const ocultanParadas = new Set();
+function ocultarParadas(quien, si) {
+  if (si) ocultanParadas.add(quien); else ocultanParadas.delete(quien);
+  for (const capa of ['paradas', 'paradas-poste']) {
+    if (mapa.getLayer(capa)) mapa.setLayoutProperty(capa, 'visibility', ocultanParadas.size ? 'none' : 'visible');
+  }
+}
+
 alCargarEstilo(() => {
   if (mapa.getSource('buses')) return;
   mapa.addSource('buses', { type: 'geojson', data: geojsonBuses() });
@@ -688,10 +844,11 @@ function abrirParada(id) {
   // Primero el panel (así lo que estaba antes, por ejemplo otra parada, se cierra) y después la parada nueva
   mostrarEnPanel(htmlTarjeta(id), () => {
     if (paradaAbierta !== id) return;
-    paradaAbierta = null; elegirEnMapa(null);
+    paradaAbierta = null; elegirEnMapa(null); soloLosDe('parada', false);
     document.dispatchEvent(new CustomEvent('parada-abierta', { detail: null }));
   });
   paradaAbierta = id;
+  soloLosDe('parada', true);
   if (enVivoParada.id !== id) enVivoParada = { id, porGrupo: new Map() };
   elegirEnMapa(id);
   $('#cuerpo-panel').dataset.parada = String(id);
@@ -733,4 +890,5 @@ export {
   mapa, mostrarEnPanel, volverDelPanel, alCargarEstilo, avisar, esc, ahoraEnMontevideo, obtenerUbicacion,
   nombreDeParada, paradasPorId, abrirParada, elegirEnMapa, ponerEnVivoParada, ponerBuses, soloLosDe, cadaTanto,
   textoCorto, textoMinutosBus, verBus, ajustes,
+  agregarFlechas, agregarParadasEspeciales, paradaEspecial, ocultarParadas,
 };
