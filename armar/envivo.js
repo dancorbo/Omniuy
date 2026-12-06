@@ -25,40 +25,38 @@ document.addEventListener('parada-abierta', async (e) => {
   parar = () => { detenido = true; detener(); };
 });
 
-// ---------- Ómnibus en vivo cerca (como el mapa de la app): desde zoom 14, cada 15 s, los de la zona que se ve ----------
-const ZOOM_CERCA = 14;
+// ---------- Ómnibus en vivo en lo que se ve del mapa, cada 15 s ----------
+// En la app aparecen de cerca (zoom 14); en la web, desde que se ve medio Montevideo (pedido del usuario 2026-12-06: son
+// lo más llamativo). De lejos, si dos chapitas se pisan se ve una sola y el rumbo aparece al acercarse (armar.js)
+const ZOOM_LEJOS = 12;
 const CADA_MS_CERCA = 15000;
-const GRILLA = 0.003; // ~300 m: mover un poco el mapa no vuelve a empezar
 let pararCerca = null;
-let zonaActual = null;
 let esperaZona = null;
 
-function zonaDe() {
-  if (mapa.getZoom() < ZOOM_CERCA) return null;
-  const c = mapa.getCenter();
-  return `${Math.round(c.lat / GRILLA)},${Math.round(c.lng / GRILLA)}`;
+// Lo que se ve, con un margen alrededor (así al mover un poco el mapa ya están)
+function cajaVisible() {
+  const b = mapa.getBounds();
+  const dLat = (b.getNorth() - b.getSouth()) * 0.15;
+  const dLon = (b.getEast() - b.getWest()) * 0.15;
+  return { sur: b.getSouth() - dLat, oeste: b.getWest() - dLon, norte: b.getNorth() + dLat, este: b.getEast() + dLon };
 }
 
 function revisarZona() {
-  const zona = zonaDe();
-  if (zona === zonaActual) return;
-  zonaActual = zona;
   clearTimeout(esperaZona);
   if (pararCerca) { pararCerca(); pararCerca = null; }
-  if (!zona) { ponerBuses('cerca', []); return; }
+  if (mapa.getZoom() < ZOOM_LEJOS) { ponerBuses('cerca', []); return; }
   // Esperar a que el mapa se quede quieto antes de pedir (si no, al viajar por el mapa salían muchos pedidos)
   esperaZona = setTimeout(async () => {
     if (estadoMotor() === 'cargando') await cuandoEsteListo();
-    if (estadoMotor() !== 'listo' || zona !== zonaActual) return;
+    if (estadoMotor() !== 'listo') return;
     let detenido = false;
     const detener = cadaTanto(async () => {
-      const c = mapa.getCenter();
-      const lista = await pedir('enVivoCerca', { lat: c.lat, lon: c.lng });
+      const lista = await pedir('enVivoZona', cajaVisible());
       // Con su rumbo debajo, en letra más chica (así no se confunden los que van y los que vuelven)
-      if (!detenido) ponerBuses('cerca', lista.map((b) => ({ ...b, texto: textoCorto(b.destino), chico: true })));
+      if (!detenido) ponerBuses('cerca', lista.map((b) => ({ ...b, texto: textoCorto(b.destino), chico: true, cerca: true })));
     }, CADA_MS_CERCA);
     pararCerca = () => { detenido = true; detener(); };
-  }, 600);
+  }, 700);
 }
 mapa.on('moveend', revisarZona);
 mapa.on('load', revisarZona);

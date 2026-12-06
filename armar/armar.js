@@ -88,7 +88,7 @@ mapa.on('style.load', () => {
   estiloCargado = true;
   alCargarEstiloFns.forEach((fn) => fn());
   // Los ómnibus en vivo, arriba de las capas que se agregaron después (viaje, línea)
-  if (mapa.getLayer('buses')) mapa.moveLayer('buses');
+  busesArriba();
 });
 
 let pedidoDeTema = 0;
@@ -243,16 +243,17 @@ function elegirEnMapa(id) {
 mapa.on('click', (e) => {
   const { x, y } = e.point;
   // Un ómnibus en vivo: su globito (como la app); otro toque en el mapa lo cierra
-  const bus = mapa.getLayer('buses')
-    ? mapa.queryRenderedFeatures([[x - 12, y - 10], [x + 12, y + 10]], { layers: ['buses'] })
-    : [];
+  const capas = CAPAS_BUSES.filter((c) => mapa.getLayer(c));
+  const bus = capas.length ? mapa.queryRenderedFeatures([[x - 12, y - 10], [x + 12, y + 10]], { layers: capas }) : [];
   if (bus.length) {
     abrirGlobito(bus[0].properties.clave, e.lngLat);
     return;
   }
   if (globito) { cerrarGlobito(); return; }
-  const hit = mapa.getLayer('paradas')
-    ? mapa.queryRenderedFeatures([[x - 14, y - 14], [x + 14, y + 14]], { layers: ['paradas'] })
+  // Las paradas (con una línea abierta, solo se ven las suyas)
+  const capasParadas = ['paradas', 'linea-paradas'].filter((c) => mapa.getLayer(c));
+  const hit = capasParadas.length
+    ? mapa.queryRenderedFeatures([[x - 14, y - 14], [x + 14, y + 14]], { layers: capasParadas })
     : [];
   if (hit.length) {
     // la más cercana al toque
@@ -343,6 +344,10 @@ function soloLosDe(dueno, si) {
 // Cada ómnibus se desliza por la calle desde donde se lo ve hasta su lugar nuevo, en vez de saltar: solo el DIBUJO, por
 // el camino que da el motor (sobre su recorrido). Dura un poco más que lo que tarda el dato siguiente, como en la app
 const DESLIZAR_MS = { cerca: 16500, linea: 11500, parada: 11500, plan: 8000 };
+// Las capas de los ómnibus (de abajo hacia arriba) y desde qué zoom los de la zona llevan su rumbo
+const CAPAS_BUSES = ['buses-lejos', 'buses-cerca', 'buses'];
+const ZOOM_TEXTO_CERCA = 14;
+function busesArriba() { CAPAS_BUSES.forEach((c) => { if (mapa.getLayer(c)) mapa.moveLayer(c); }); }
 const tramos = new Map(); // número del ómnibus → { camino, metros, inicio, duracion }
 function metrosEntre(a, b) {
   const x = (b[0] - a[0]) * 111320 * Math.cos((a[1] * Math.PI) / 180);
@@ -428,6 +433,17 @@ function abrirGlobito(clave, lngLat) {
   };
   dibujarBuses(performance.now());
 }
+// Un ómnibus de una lista (la de la línea entera): el mapa va hasta él y abre su globito
+function verBus(b) {
+  const clave = String(b.id ?? `${b.linea}|${b.coche ?? `${b.lon},${b.lat}`}`);
+  cerrarGlobito();
+  mapa.once('moveend', () => {
+    // Donde se lo ve ahora (puede venir deslizándose)
+    const t = b.id != null ? tramos.get(b.id) : null;
+    abrirGlobito(clave, t ? puntoDelTramo(t, performance.now()) : [b.lon, b.lat]);
+  });
+  mapa.easeTo({ center: [b.lon, b.lat], zoom: Math.max(mapa.getZoom(), 15), duration: 700 });
+}
 function cerrarGlobito() {
   if (globito) { globito.remove(); globito = null; }
   if (claveElegida !== null) { claveElegida = null; dibujarBuses(performance.now()); }
@@ -453,7 +469,7 @@ function geojsonBuses(ahora = performance.now()) {
       const elegido = String(clave) === claveElegida ? 1 : 0;
       features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: t ? puntoDelTramo(t, ahora) : [b.lon, b.lat] },
         properties: {
-          linea: b.linea, clave: String(clave), elegido,
+          linea: b.linea, clave: String(clave), elegido, cerca: !!b.cerca,
           icono: `chapa|${b.linea}|${b.color}|${b.colorTexto}|${b.gris ? 1 : 0}|${elegido}`,
           texto: b.texto || '', tamano: b.chico ? 11 : 13,
           ancla: b.alLado ? 'left' : 'top',
@@ -483,7 +499,9 @@ function dibujarBuses(ahora) {
 function ponerBuses(dueno, lista) {
   const ahora = performance.now();
   if (lista && lista.length) busesPorDueno.set(dueno, lista); else busesPorDueno.delete(dueno);
-  for (const b of lista || []) if (b.id != null) nuevoTramo(b, DESLIZAR_MS[dueno] ?? 8000, ahora);
+  // De lejos (muchos ómnibus y el movimiento casi no se nota) los de la zona saltan: así el celular no se cansa
+  const deslizar = dueno === 'cerca' && mapa.getZoom() < 13.5 ? 0 : (DESLIZAR_MS[dueno] ?? 8000);
+  for (const b of lista || []) if (b.id != null) nuevoTramo(b, deslizar, ahora);
   // Los que ya no se ven en ningún lado se olvidan (al volver aparecen donde están)
   const enUso = new Set([...busesPorDueno.values()].flat().map((b) => b.id).filter((id) => id != null));
   for (const id of tramos.keys()) if (!enUso.has(id)) tramos.delete(id);
@@ -492,7 +510,7 @@ function ponerBuses(dueno, lista) {
   if (claveElegida !== null && !busesPorClave.has(claveElegida)) cerrarGlobito();
   if (!cuadro) cuadro = requestAnimationFrame(animar);
   // Siempre arriba de todo (las capas del viaje y de la línea se agregan después)
-  if (mapa.getLayer('buses')) mapa.moveLayer('buses');
+  busesArriba();
 }
 // Al dejar de ver la página, se olvida dónde iban (al volver aparecen donde están, sin deslizarse desde lejos)
 document.addEventListener('visibilitychange', () => { if (document.hidden) tramos.clear(); });
@@ -537,18 +555,34 @@ alCargarEstilo(() => {
   if (mapa.getSource('buses')) return;
   mapa.addSource('buses', { type: 'geojson', data: geojsonBuses() });
   // Arriba de todo: la chapita, y su rumbo o sus minutos (si los textos se pisan, se ocultan los que sobran)
+  const texto = {
+    'text-field': ['get', 'texto'], 'text-font': ['Noto Sans Bold'], 'text-size': ['get', 'tamano'],
+    'text-max-width': 30, 'text-anchor': ['get', 'ancla'], 'text-offset': ['get', 'corrimiento'],
+    'text-allow-overlap': false, 'text-optional': true,
+  };
+  const pintura = {
+    'text-color': oscuro ? '#FFFFFF' : '#263238',
+    'text-halo-color': oscuro ? '#000000' : '#FFFFFF', 'text-halo-width': 2,
+  };
+  const esCerca = ['==', ['get', 'cerca'], true];
+  // Los de la zona: si dos chapitas se pisan, una sola (como la app); de lejos, más chicas y sin texto
   mapa.addLayer({
-    id: 'buses', type: 'symbol', source: 'buses',
+    id: 'buses-lejos', type: 'symbol', source: 'buses', filter: esCerca, maxzoom: ZOOM_TEXTO_CERCA,
     layout: {
-      'icon-image': ['get', 'icono'], 'icon-allow-overlap': true, 'icon-ignore-placement': true,
-      'text-field': ['get', 'texto'], 'text-font': ['Noto Sans Bold'], 'text-size': ['get', 'tamano'],
-      'text-max-width': 30, 'text-anchor': ['get', 'ancla'], 'text-offset': ['get', 'corrimiento'],
-      'text-allow-overlap': false, 'text-optional': true,
+      'icon-image': ['get', 'icono'], 'icon-allow-overlap': false, 'icon-padding': 1,
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 12, 0.72, ZOOM_TEXTO_CERCA, 1],
     },
-    paint: {
-      'text-color': oscuro ? '#FFFFFF' : '#263238',
-      'text-halo-color': oscuro ? '#000000' : '#FFFFFF', 'text-halo-width': 2,
-    },
+  });
+  mapa.addLayer({
+    id: 'buses-cerca', type: 'symbol', source: 'buses', filter: esCerca, minzoom: ZOOM_TEXTO_CERCA,
+    layout: { 'icon-image': ['get', 'icono'], 'icon-allow-overlap': false, 'icon-padding': 1, ...texto },
+    paint: pintura,
+  });
+  // Los de una línea, un viaje o una parada: siempre todos (el tuyo y el que no alcanzás)
+  mapa.addLayer({
+    id: 'buses', type: 'symbol', source: 'buses', filter: ['!', esCerca],
+    layout: { 'icon-image': ['get', 'icono'], 'icon-allow-overlap': true, 'icon-ignore-placement': true, ...texto },
+    paint: pintura,
   });
 });
 
@@ -570,8 +604,10 @@ document.addEventListener('click', (e) => {
   const fila = e.target.closest('[data-ver-linea]');
   if (fila) document.dispatchEvent(new CustomEvent('ver-linea', { detail: fila.dataset.verLinea }));
 });
-mapa.on('mousemove', 'buses', () => { mapa.getCanvas().style.cursor = 'pointer'; });
-mapa.on('mouseleave', 'buses', () => { mapa.getCanvas().style.cursor = ''; });
+for (const capa of CAPAS_BUSES) {
+  mapa.on('mousemove', capa, () => { mapa.getCanvas().style.cursor = 'pointer'; });
+  mapa.on('mouseleave', capa, () => { mapa.getCanvas().style.cursor = ''; });
+}
 
 // Vuelve a dibujar la tarjeta abierta con lo que ya se sabe
 function pintarTarjeta() {
@@ -643,5 +679,5 @@ cargarParadas();
 export {
   mapa, mostrarEnPanel, volverDelPanel, alCargarEstilo, avisar, esc, ahoraEnMontevideo, obtenerUbicacion,
   nombreDeParada, paradasPorId, abrirParada, elegirEnMapa, ponerEnVivoParada, ponerBuses, soloLosDe, cadaTanto,
-  textoCorto, textoMinutosBus,
+  textoCorto, textoMinutosBus, verBus,
 };

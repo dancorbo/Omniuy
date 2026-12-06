@@ -226,3 +226,27 @@ button { font-family: inherit; }
 .globito .boton-texto { background: none; border: 0; padding: 8px 0 6px; margin-top: 2px; color: var(--verde-oscuro); font-weight: 700; font-size: 13.5px; cursor: pointer; font-family: inherit; }
 :root[data-tema="oscuro"] .globito .boton-texto { color: var(--verde); }
 @media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .globito .boton-texto { color: var(--verde); } }
+
+/* Línea entera: los recorridos en un deslizable, uno a la vista (pedido del usuario 2026-12-06) */
+.carrusel-sentidos { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.carrusel { flex: 1; min-width: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+  border: 1px solid var(--linea); border-radius: 14px; background: color-mix(in srgb, var(--verde) 8%, var(--panel)); }
+.carrusel::-webkit-scrollbar { display: none; }
+.diapo { flex: 0 0 100%; scroll-snap-align: center; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.diapo b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.diapo small { color: var(--suave); font-size: 12px; }
+.flecha-carrusel { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--linea); background: var(--panel);
+  color: var(--texto); font-size: 20px; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0 0 2px; }
+.flecha-carrusel:disabled { opacity: .3; cursor: default; }
+.puntitos-carrusel { display: flex; justify-content: center; gap: 5px; margin: 0 0 8px; }
+.puntitos-carrusel i { width: 6px; height: 6px; border-radius: 50%; background: var(--linea); transition: width .2s, background .2s; }
+.puntitos-carrusel i.activo { width: 16px; border-radius: 3px; background: var(--verde); }
+.un-sentido { margin: 0 0 8px; font-weight: 700; font-size: 15px; }
+/* Con «Todos»: los ómnibus en vivo de la línea */
+.buses-linea { list-style: none; margin: 0; padding: 0; }
+.fila-bus { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; font: inherit; color: inherit; background: transparent;
+  border: 0; border-bottom: 1px solid var(--linea); padding: 9px 2px; cursor: pointer; }
+.fila-bus:hover b { color: var(--verde-oscuro); }
+.fila-bus span { display: flex; flex-direction: column; min-width: 0; }
+.fila-bus b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fila-bus small { color: var(--suave); font-size: 12px; }

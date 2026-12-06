@@ -1,6 +1,8 @@
 // Armá tu viaje (local), etapa 3: la pestaña «Líneas» como en la app: buscador por número o a dónde va, las 10 más
 // frecuentes y la línea entera en el mapa (sus sentidos y sus paradas).
-import { mapa, mostrarEnPanel, alCargarEstilo, esc, elegirEnMapa, ponerBuses, soloLosDe, cadaTanto, avisar, textoCorto } from './armar.js';
+import {
+  mapa, mostrarEnPanel, alCargarEstilo, esc, elegirEnMapa, ponerBuses, soloLosDe, cadaTanto, avisar, textoCorto, verBus,
+} from './armar.js';
 import { pedir, cuandoEsteListo, estadoMotor, chapa, oscurecer, margenesMapa } from './viaje.js';
 
 const $ = (s) => document.querySelector(s);
@@ -61,7 +63,8 @@ async function abrirLinea(nombre) {
   }
   if (!datos.sentidos.length) { avisar(`No tenemos el recorrido de la línea ${nombre}.`); return; }
   lineaAbierta = datos;
-  sentidoElegido = -1;
+  // Con un solo sentido no hay «Todos»: directo sus paradas
+  sentidoElegido = datos.sentidos.length > 1 ? -1 : 0;
   soloLosDe('linea', true);
   pintarLinea(true);
   empezarEnVivoLinea(nombre);
@@ -70,14 +73,17 @@ async function abrirLinea(nombre) {
 // ---------- En vivo: los ómnibus de la línea, cada 10 s (como la app) ----------
 let pararLinea = null;
 let busesDeLaLinea = [];
+let busesLlegaron = false; // hasta el primer dato, la lista dice «Buscando…» (no «no hay»)
 function empezarEnVivoLinea(nombre) {
   if (pararLinea) pararLinea();
   busesDeLaLinea = [];
+  busesLlegaron = false;
   let detenido = false;
   const detener = cadaTanto(async () => {
     const lista = await pedir('enVivoLinea', { linea: nombre });
     if (detenido) return;
     busesDeLaLinea = lista;
+    busesLlegaron = true;
     mostrarBusesDeLinea();
   }, 10000);
   pararLinea = () => { detenido = true; detener(); busesDeLaLinea = []; ponerBuses('linea', []); };
@@ -93,35 +99,40 @@ function mostrarBusesDeLinea() {
   const cuantos = $('#cuantosEnVivo');
   if (cuantos) {
     cuantos.innerHTML = lista.length
-      ? `<span class="etiqueta-vivo"><i></i>en vivo</span> ${lista.length} ${lista.length === 1 ? 'ómnibus andando' : 'ómnibus andando'}${destino ? ' para este lado' : ''}`
+      ? `<span class="etiqueta-vivo"><i></i>en vivo</span> ${lista.length} ómnibus andando${destino ? ' para este lado' : ''}`
       : '';
   }
+  // Con «Todos», la lista del costado son los ómnibus en vivo (pedido del usuario 2026-12-06)
+  if (sentidoElegido === -1) pintarListaDeBuses(lista);
 }
 
+// ---------- El panel de la línea ----------
+// Arriba, los recorridos en un deslizable (uno a la vista: «Todos» y cada sentido; se cambia deslizando o con las
+// flechitas). Abajo, con «Todos» los ómnibus en vivo de la línea; con un sentido, sus paradas en orden.
 function pintarLinea(encuadrar) {
   const l = lineaAbierta;
   const sentidos = l.sentidos;
-  const pildoras = sentidos.length > 1
-    ? `<div class="sentidos"><button class="pildora-sentido${sentidoElegido === -1 ? ' elegida' : ''}" data-s="-1">Todos</button>` +
-      sentidos.map((s, i) => `<button class="pildora-sentido${sentidoElegido === i ? ' elegida' : ''}" data-s="${i}">→ ${esc(s.destino)}</button>`).join('') +
-      '</div>'
-    : '';
-  // Paradas del sentido elegido (con «Todos», las del primero), en el orden del recorrido más largo
-  const sentido = sentidos[sentidoElegido === -1 ? 0 : sentidoElegido];
-  const recorrido = sentido.recorridos.reduce((a, b) => (b.paradas.length > a.paradas.length ? b : a));
-  const paradas = recorrido.paradas.map((p) =>
-    `<li><button class="fila-parada-linea" data-id="${p.id}" data-lon="${p.lon}" data-lat="${p.lat}">` +
-    `<span class="bolita" style="border-color:${l.color}"></span>${esc(p.nombre)}</button></li>`).join('');
+  const diapos = sentidos.length > 1
+    ? [{ s: -1, titulo: 'Todos los recorridos', sub: `${sentidos.length} destinos · deslizá para elegir uno` },
+      ...sentidos.map((s, i) => ({ s: i, titulo: `→ ${s.destino}`, sub: `Recorrido ${i + 1} de ${sentidos.length}` }))]
+    : [];
+  const carrusel = diapos.length
+    ? '<div class="carrusel-sentidos">' +
+      '<button class="flecha-carrusel" data-paso="-1" aria-label="Recorrido anterior">‹</button>' +
+      `<div class="carrusel" id="carruselSentidos">${diapos.map((d) =>
+        `<div class="diapo" data-s="${d.s}"><b>${esc(d.titulo)}</b><small>${esc(d.sub)}</small></div>`).join('')}</div>` +
+      '<button class="flecha-carrusel" data-paso="1" aria-label="Recorrido siguiente">›</button>' +
+      `</div><div class="puntitos-carrusel">${diapos.map((d) => `<i data-s="${d.s}"></i>`).join('')}</div>`
+    : `<p class="un-sentido">→ ${esc(sentidos[0].destino)}</p>`;
   repintando = true;
   mostrarEnPanel(
     `<div class="encabezado-linea">${chapa(l)}<b>${l.suburbana ? 'Línea suburbana' : 'Línea'} ${esc(l.linea)}</b></div>` +
-    pildoras +
+    carrusel +
     '<p class="cuantos-en-vivo" id="cuantosEnVivo"></p>' +
-    `<h3 class="titulo-opciones">Paradas → ${esc(sentido.destino)}</h3>` +
-    `<ol class="paradas-linea" style="--color-linea:${l.color}">${paradas}</ol>` +
+    '<div id="contenidoLinea"></div>' +
     `<p class="pie-tarjeta">${l.suburbana ? 'Recorrido según las paradas del Ministerio de Transporte.' : 'Recorrido de la Intendencia de Montevideo.'}</p>`,
     () => {
-      // Volver a pintar la MISMA línea (otro sentido) no es cerrarla
+      // Volver a pintar la MISMA línea no es cerrarla
       if (repintando) return;
       lineaAbierta = null; dibujarLinea(); elegirEnMapa(null); soloLosDe('linea', false);
       if (pararLinea) { pararLinea(); pararLinea = null; }
@@ -129,16 +140,82 @@ function pintarLinea(encuadrar) {
   );
   repintando = false;
   const cuerpo = $('#cuerpo-panel');
-  cuerpo.querySelectorAll('.pildora-sentido').forEach((b) => b.onclick = () => {
-    sentidoElegido = Number(b.dataset.s);
-    pintarLinea(true);
+  const lienzo = cuerpo.querySelector('#carruselSentidos');
+  if (lienzo) {
+    const indice = () => Math.round(lienzo.scrollLeft / Math.max(1, lienzo.clientWidth));
+    let espera = null;
+    // Al terminar de deslizar, ese recorrido
+    lienzo.addEventListener('scroll', () => {
+      clearTimeout(espera);
+      espera = setTimeout(() => {
+        const s = diapos[Math.min(diapos.length - 1, Math.max(0, indice()))].s;
+        if (s !== sentidoElegido) elegirSentido(s);
+      }, 140);
+    });
+    cuerpo.querySelectorAll('.flecha-carrusel').forEach((b) => b.onclick = () => {
+      const i = Math.min(diapos.length - 1, Math.max(0, indice() + Number(b.dataset.paso)));
+      lienzo.scrollTo({ left: i * lienzo.clientWidth, behavior: 'smooth' });
+    });
+    lienzo.scrollLeft = diapos.findIndex((d) => d.s === sentidoElegido) * lienzo.clientWidth;
+  }
+  pintarContenido();
+  dibujarLinea(encuadrar);
+  mostrarBusesDeLinea();
+}
+
+function elegirSentido(s) {
+  sentidoElegido = s;
+  pintarContenido();
+  dibujarLinea(true);
+  mostrarBusesDeLinea();
+}
+
+// Lo de abajo del deslizable: los puntitos, y la lista (paradas del recorrido elegido u ómnibus en vivo)
+function pintarContenido() {
+  const l = lineaAbierta;
+  const cuerpo = $('#cuerpo-panel');
+  const contenido = cuerpo && cuerpo.querySelector('#contenidoLinea');
+  if (!l || !contenido) return;
+  cuerpo.querySelectorAll('.puntitos-carrusel i').forEach((p) => p.classList.toggle('activo', Number(p.dataset.s) === sentidoElegido));
+  cuerpo.querySelectorAll('.flecha-carrusel').forEach((b) => {
+    const primero = sentidoElegido === -1;
+    const ultimo = sentidoElegido === l.sentidos.length - 1;
+    b.disabled = Number(b.dataset.paso) < 0 ? primero : ultimo;
   });
-  cuerpo.querySelectorAll('.fila-parada-linea').forEach((b) => b.onclick = () => {
+  if (sentidoElegido === -1) {
+    contenido.innerHTML = '<h3 class="titulo-opciones">Ómnibus en vivo</h3><ul class="buses-linea" id="busesLinea"></ul>';
+    pintarListaDeBuses(busesDeLaLinea);
+    return;
+  }
+  // Las paradas del recorrido elegido, en el orden del más largo de ese sentido
+  const sentido = l.sentidos[sentidoElegido];
+  const recorrido = sentido.recorridos.reduce((a, b) => (b.paradas.length > a.paradas.length ? b : a));
+  contenido.innerHTML = `<h3 class="titulo-opciones">Paradas → ${esc(sentido.destino)}</h3>` +
+    `<ol class="paradas-linea" style="--color-linea:${l.color}">${recorrido.paradas.map((p) =>
+      `<li><button class="fila-parada-linea" data-id="${p.id}" data-lon="${p.lon}" data-lat="${p.lat}">` +
+      `<span class="bolita" style="border-color:${l.color}"></span>${esc(p.nombre)}</button></li>`).join('')}</ol>`;
+  contenido.querySelectorAll('.fila-parada-linea').forEach((b) => b.onclick = () => {
     elegirEnMapa(Number(b.dataset.id));
     mapa.flyTo({ center: [Number(b.dataset.lon), Number(b.dataset.lat)], zoom: Math.max(mapa.getZoom(), 16) });
   });
-  dibujarLinea(encuadrar);
-  mostrarBusesDeLinea();
+}
+
+// Los ómnibus en vivo de la línea, agrupados por a dónde van; tocar uno lo muestra en el mapa con su globito
+function pintarListaDeBuses(lista) {
+  const ul = document.querySelector('#busesLinea');
+  if (!ul || !lineaAbierta) return;
+  if (!lista.length) {
+    ul.innerHTML = `<li class="provisorio">${busesLlegaron ? 'Ahora no hay ómnibus de esta línea andando (o la Intendencia no los está informando).' : 'Buscando ómnibus…'}</li>`;
+    return;
+  }
+  const ordenados = [...lista].sort((a, b) => (a.destino || '').localeCompare(b.destino || '') || (a.coche ?? 0) - (b.coche ?? 0));
+  ul.innerHTML = ordenados.map((b) =>
+    `<li><button class="fila-bus" data-id="${b.id ?? ''}">${chapa(b)}<span><b>→ ${esc(b.destino || 'Sin destino')}</b>` +
+    `<small>${esc([b.coche ? `Coche ${b.coche}` : null, b.empresa].filter(Boolean).join(' · '))}</small></span></button></li>`).join('');
+  ul.querySelectorAll('.fila-bus').forEach((boton) => boton.onclick = () => {
+    const b = busesDeLaLinea.find((x) => String(x.id) === boton.dataset.id);
+    if (b) verBus(b);
+  });
 }
 
 // ---------- En el mapa ----------
@@ -184,6 +261,8 @@ function agregarCapasLinea() {
       'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 12.5, 1.5, 16, 2.5],
     },
   });
+  // Al cambiar claro/oscuro las capas vuelven a nacer visibles: con una línea abierta, se esconden otra vez las demás
+  if (lineaAbierta) dibujarLinea();
 }
 alCargarEstilo(agregarCapasLinea);
 
@@ -192,7 +271,8 @@ function dibujarLinea(encuadrar = false) {
   const datos = geojsonLinea();
   if (fuente) fuente.setData(datos);
   // Mientras se ve una línea, el viaje se esconde (y vuelve al cerrarla)
-  for (const capa of ['viaje-caminata', 'viaje-borde', 'viaje-omnibus', 'viaje-puntos']) {
+  // Y las demás paradas también: solo se ven las de la línea (como la app; pedido del usuario 2026-12-06)
+  for (const capa of ['viaje-caminata', 'viaje-borde', 'viaje-omnibus', 'viaje-puntos', 'paradas']) {
     if (mapa.getLayer(capa)) mapa.setLayoutProperty(capa, 'visibility', lineaAbierta ? 'none' : 'visible');
   }
   if (!encuadrar || !datos.features.length) return;

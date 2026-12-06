@@ -88,6 +88,13 @@ async function atender({ id, tipo, ...d }) {
       for (let i = 0; i < lineas.length; i += 100) {
         valor.push(...JSON.parse(motor.busesCerca(d.lat, d.lon, await busesDe(lineas.slice(i, i + 100)))));
       }
+    } else if (tipo === 'enVivoZona') {
+      // Los de lo que se ve del mapa (caja sur, oeste, norte, este), de a 100 líneas por pedido
+      const lineas = JSON.parse(motor.lineasEnZona(d.sur, d.oeste, d.norte, d.este));
+      valor = [];
+      for (let i = 0; i < lineas.length; i += 100) {
+        valor.push(...JSON.parse(motor.busesEnZona(d.sur, d.oeste, d.norte, d.este, await busesDe(lineas.slice(i, i + 100)))));
+      }
     } else if (tipo === 'enVivoPlan') {
       const lineas = JSON.parse(motor.lineasDelPlan());
       valor = lineas.length ? JSON.parse(motor.enVivoDelPlan(await busesDe(lineas), d.anio, d.mes, d.dia, d.minutoDelDia)) : [];
