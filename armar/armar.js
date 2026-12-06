@@ -489,12 +489,24 @@ function geojsonBuses(ahora = performance.now()) {
 let cuadro = null;
 let ultimoCuadro = 0;
 // Mientras alguno se desliza, se redibuja ~30 veces por segundo
+// Mientras se mueve el mapa los ómnibus se quedan quietos: redibujarlos usa el mismo ayudante del mapa que arma las
+// calles, y al moverlo con muchos ómnibus las calles nuevas tardaban (se veía negro y se trababa; 2026-12-06)
+let mapaMoviendose = false;
+mapa.on('movestart', () => { mapaMoviendose = true; });
+mapa.on('moveend', () => {
+  mapaMoviendose = false;
+  if (!cuadro) cuadro = requestAnimationFrame(animar);
+});
+
 function animar() {
   cuadro = null;
+  if (mapaMoviendose) return; // sigue al terminar de moverse (moveend)
   const ahora = performance.now();
-  const moviendo = [...tramos.values()].some((t) => t.camino.length > 1 && ahora - t.inicio < t.duracion);
-  if (!moviendo) { dibujarBuses(ahora); return; }
-  if (ahora - ultimoCuadro >= 33) { ultimoCuadro = ahora; dibujarBuses(ahora); }
+  let moviendose = 0;
+  for (const t of tramos.values()) if (t.camino.length > 1 && ahora - t.inicio < t.duracion) moviendose++;
+  if (!moviendose) { dibujarBuses(ahora); return; }
+  // Con pocos ómnibus, ~30 cuadros por segundo; con muchos, 10 (casi no se nota y el mapa queda libre)
+  if (ahora - ultimoCuadro >= (moviendose > 40 ? 100 : 33)) { ultimoCuadro = ahora; dibujarBuses(ahora); }
   cuadro = requestAnimationFrame(animar);
 }
 function dibujarBuses(ahora) {

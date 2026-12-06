@@ -56,7 +56,7 @@ function revisarZona() {
       if (!detenido) ponerBuses('cerca', lista.map((b) => ({ ...b, texto: textoCorto(b.destino), chico: true, cerca: true })));
     }, CADA_MS_CERCA);
     pararCerca = () => { detenido = true; detener(); };
-  }, 700);
+  }, 300);
 }
 mapa.on('moveend', revisarZona);
 mapa.on('load', revisarZona);

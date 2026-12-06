@@ -11,13 +11,33 @@ const URL_IDE = 'https://direcciones.ide.uy/api/v1/geocode/direcUnica';
 const EN_LA_COMPU = ['localhost', '127.0.0.1'].includes(self.location.hostname);
 const URL_EN_VIVO = EN_LA_COMPU ? '/api/buses' : 'https://api.tearrimo.app/api/buses';
 
-// Los ómnibus en vivo de esas líneas (el servidor acepta hasta 100 por pedido), como texto JSON
+// Los ómnibus en vivo de esas líneas, como texto JSON. Lo traído hace menos de FRESCO_MS se reusa (al mover el mapa
+// aparecen enseguida, sin esperar al servidor); lo que falta se pide de a 100 líneas (el tope del servidor), todo a la
+// vez (pedido del usuario 2026-12-06: los ómnibus tardaban en aparecer)
+const FRESCO_MS = 12000;
+const porLinea = new Map(); // línea en mayúsculas → {momento, buses}
+async function pedirLineas(lineas) {
+  const r = await fetch(`${URL_EN_VIVO}?lines=${lineas.map(encodeURIComponent).join(',')}`);
+  if (!r.ok) throw new Error(`en vivo: HTTP ${r.status}`);
+  const lista = await r.json();
+  const momento = Date.now();
+  const nuevos = new Map(lineas.map((l) => [l.toUpperCase(), []]));
+  for (const b of Array.isArray(lista) ? lista : []) nuevos.get(String(b.line ?? '').toUpperCase())?.push(b);
+  for (const [l, buses] of nuevos) porLinea.set(l, { momento, buses });
+}
 async function busesDe(lineas) {
   if (!lineas.length) return '[]';
-  const r = await fetch(`${URL_EN_VIVO}?lines=${lineas.slice(0, 100).map(encodeURIComponent).join(',')}`);
-  if (!r.ok) throw new Error(`en vivo: HTTP ${r.status}`);
-  return r.text();
+  const ahora = Date.now();
+  const faltan = lineas.filter((l) => !(ahora - (porLinea.get(l.toUpperCase())?.momento ?? 0) < FRESCO_MS));
+  const tandas = [];
+  for (let i = 0; i < faltan.length; i += 100) tandas.push(pedirLineas(faltan.slice(i, i + 100)));
+  await Promise.all(tandas);
+  return JSON.stringify(lineas.flatMap((l) => porLinea.get(l.toUpperCase())?.buses ?? []));
 }
+
+// Apenas abre la página: un pedido cortito para que el servidor, si estaba en pausa (nadie lo usaba), vaya buscando los
+// ómnibus a la Intendencia mientras acá se carga el resto (la primera vez tardaba ~3 s más)
+fetch(`${URL_EN_VIVO}?lines=CA1`).catch(() => {});
 
 import { BASE_MOTOR } from './donde.js';
 
@@ -99,18 +119,11 @@ async function atender({ id, tipo, ...d }) {
       valor = JSON.parse(motor.busesDeLinea(d.linea, await busesDe([d.linea])));
     } else if (tipo === 'enVivoCerca') {
       const lineas = JSON.parse(motor.lineasCerca(d.lat, d.lon));
-      valor = [];
-      // De a 100 líneas por pedido (el tope del servidor)
-      for (let i = 0; i < lineas.length; i += 100) {
-        valor.push(...JSON.parse(motor.busesCerca(d.lat, d.lon, await busesDe(lineas.slice(i, i + 100)))));
-      }
+      valor = JSON.parse(motor.busesCerca(d.lat, d.lon, await busesDe(lineas)));
     } else if (tipo === 'enVivoZona') {
-      // Los de lo que se ve del mapa (caja sur, oeste, norte, este), de a 100 líneas por pedido
+      // Los de lo que se ve del mapa (caja sur, oeste, norte, este)
       const lineas = JSON.parse(motor.lineasEnZona(d.sur, d.oeste, d.norte, d.este));
-      valor = [];
-      for (let i = 0; i < lineas.length; i += 100) {
-        valor.push(...JSON.parse(motor.busesEnZona(d.sur, d.oeste, d.norte, d.este, await busesDe(lineas.slice(i, i + 100)))));
-      }
+      valor = JSON.parse(motor.busesEnZona(d.sur, d.oeste, d.norte, d.este, await busesDe(lineas)));
     } else if (tipo === 'enVivoPlan') {
       const lineas = JSON.parse(motor.lineasDelPlan());
       valor = lineas.length ? JSON.parse(motor.enVivoDelPlan(await busesDe(lineas), d.anio, d.mes, d.dia, d.minutoDelDia)) : [];
