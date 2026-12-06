@@ -1,0 +1,434 @@
+// Armá tu viaje (local), etapa 2: Desde / Hasta con el buscador de la app, las opciones del planificador de la app y
+// el paso a paso con el viaje dibujado en el mapa. El cálculo corre por detrás (viaje-worker.mjs).
+import {
+  mapa, mostrarEnPanel, alCargarEstilo, avisar, esc, ahoraEnMontevideo, obtenerUbicacion,
+} from './armar.js';
+
+const $ = (s) => document.querySelector(s);
+const MI_UBICACION = 'Mi ubicación';
+
+// ---------- El motor, por detrás ----------
+const trabajador = new Worker(new URL('./viaje-worker.mjs', import.meta.url), { type: 'module' });
+let motorListo = false;
+let motorFallo = false;
+const esperando = new Map();
+let proximoId = 1;
+const alEstarListo = [];
+
+trabajador.onmessage = (e) => {
+  const m = e.data;
+  if ('listo' in m) {
+    motorListo = m.listo;
+    motorFallo = !m.listo;
+    if (!m.listo) console.error('No se pudo cargar el planificador', m.error);
+    alEstarListo.splice(0).forEach((fn) => fn());
+    return;
+  }
+  const p = esperando.get(m.id);
+  if (!p) return;
+  esperando.delete(m.id);
+  if (m.ok) p.resolver(m.valor);
+  else p.rechazar(new Error(m.error));
+};
+trabajador.onerror = (e) => {
+  console.error('El planificador se cerró', e);
+  motorFallo = true;
+  alEstarListo.splice(0).forEach((fn) => fn());
+};
+
+function pedir(tipo, datos) {
+  return new Promise((resolver, rechazar) => {
+    const id = proximoId++;
+    esperando.set(id, { resolver, rechazar });
+    trabajador.postMessage({ id, tipo, ...datos });
+  });
+}
+function cuandoEsteListo() {
+  return new Promise((r) => (motorListo || motorFallo ? r() : alEstarListo.push(r)));
+}
+
+// ---------- Lo elegido en Desde y Hasta ----------
+// { nombre, lngLat } (lngLat null = tu ubicación, se pide al buscar)
+let desde = { nombre: MI_UBICACION, lngLat: null };
+let hasta = null;
+const campoDesde = $('#desde');
+const campoHasta = $('#hasta');
+
+function ponerLugar(cual, lugar) {
+  if (cual === 'desde') { desde = lugar; campoDesde.value = lugar ? lugar.nombre : ''; }
+  else { hasta = lugar; campoHasta.value = lugar ? lugar.nombre : ''; }
+}
+
+// ---------- Sugerencias mientras escribís ----------
+const lista = $('#sugerencias');
+let campoActivo = null;
+let sugerencias = [];
+let pedidoSugerencias = 0;
+let temporizador = null;
+
+const ICONO_TIPO = { parada: 'i-bus', lugar: 'i-pin', esquina: 'i-pin', direccion: 'i-pin', ubicacion: 'i-centrar' };
+
+function mostrarSugerencias(items) {
+  sugerencias = items;
+  if (!items.length || !campoActivo) { lista.hidden = true; lista.innerHTML = ''; return; }
+  lista.innerHTML = items.map((s, i) =>
+    `<li role="option" data-i="${i}"><svg class="ic"><use href="#${ICONO_TIPO[s.tipo] || 'i-pin'}"/></svg>` +
+    `<span><b>${esc(s.titulo)}</b>${s.detalle ? `<small>${esc(s.detalle)}</small>` : ''}</span></li>`).join('');
+  // La lista va debajo del campo que se está escribiendo
+  const campo = campoActivo.closest('.campo');
+  lista.style.top = `${campo.offsetTop + campo.offsetHeight + 4}px`;
+  lista.hidden = false;
+}
+
+async function buscarSugerencias(campo) {
+  const texto = campo.value.trim();
+  const miPedido = ++pedidoSugerencias;
+  const fijas = campo === campoDesde ? [{ titulo: MI_UBICACION, detalle: '', tipo: 'ubicacion' }] : [];
+  if (texto.length < 2) { mostrarSugerencias(fijas); return; }
+  if (!motorListo) {
+    mostrarSugerencias([{ titulo: 'Cargando el buscador…', detalle: 'Unos segundos, la primera vez', tipo: 'espera' }]);
+    await cuandoEsteListo();
+    if (miPedido !== pedidoSugerencias) return;
+    if (motorFallo) { mostrarSugerencias([]); avisar('No se pudo cargar el buscador. Probá recargar la página.'); return; }
+  }
+  try {
+    const encontrados = await pedir('buscar', { texto });
+    if (miPedido !== pedidoSugerencias) return;
+    mostrarSugerencias([...fijas, ...encontrados]);
+    // Calle con número de puerta: además, el buscador de direcciones del Estado (puede tardar un poco)
+    const direcciones = await pedir('direcciones', { texto });
+    if (miPedido !== pedidoSugerencias || !direcciones.length) return;
+    mostrarSugerencias([...fijas, ...direcciones, ...encontrados]);
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+for (const campo of [campoDesde, campoHasta]) {
+  campo.addEventListener('focus', () => {
+    campoActivo = campo;
+    if (campo.value === MI_UBICACION) campo.select();
+    buscarSugerencias(campo);
+  });
+  campo.addEventListener('input', () => {
+    // Lo escrito ya no es el lugar elegido
+    if (campo === campoDesde) desde = null; else hasta = null;
+    clearTimeout(temporizador);
+    temporizador = setTimeout(() => buscarSugerencias(campo), 140);
+  });
+  campo.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !lista.hidden && sugerencias.length && sugerencias[0].tipo !== 'espera') {
+      e.preventDefault();
+      elegirSugerencia(0);
+    } else if (e.key === 'Escape') {
+      lista.hidden = true;
+    }
+  });
+}
+// Se cierra al tocar fuera (con un respiro para que el toque en la lista llegue)
+document.addEventListener('pointerdown', (e) => {
+  if (!e.target.closest('.buscador-viaje')) { lista.hidden = true; campoActivo = null; }
+});
+lista.addEventListener('pointerdown', (e) => e.preventDefault()); // que el campo no pierda el foco
+lista.addEventListener('click', (e) => {
+  const li = e.target.closest('li[data-i]');
+  if (li) elegirSugerencia(Number(li.dataset.i));
+});
+
+function elegirSugerencia(i) {
+  const s = sugerencias[i];
+  if (!s || s.tipo === 'espera') return;
+  const cual = campoActivo === campoDesde ? 'desde' : 'hasta';
+  ponerLugar(cual, s.tipo === 'ubicacion' ? { nombre: MI_UBICACION, lngLat: null } : { nombre: s.titulo, lngLat: [s.lon, s.lat] });
+  lista.hidden = true;
+  campoActivo.blur();
+  campoActivo = null;
+  // Con los dos elegidos, busca solo (como la app)
+  if (desde && hasta) buscarViaje();
+  else if (cual === 'desde') campoHasta.focus();
+}
+
+document.querySelectorAll('[data-limpiar]').forEach((b) => b.onclick = () => {
+  const cual = b.dataset.limpiar;
+  ponerLugar(cual, null);
+  (cual === 'desde' ? campoDesde : campoHasta).focus();
+});
+
+$('#invertir').onclick = () => {
+  const a = desde, b = hasta;
+  const textoA = campoDesde.value, textoB = campoHasta.value;
+  desde = b; hasta = a;
+  campoDesde.value = textoB; campoHasta.value = textoA;
+  if (desde && hasta) buscarViaje();
+};
+
+$('#formViaje').onsubmit = (e) => { e.preventDefault(); buscarViaje(); };
+
+// ---------- Buscar el viaje ----------
+const resultado = $('#resultadoViaje');
+let opciones = [];
+let horaDeBusqueda = null; // minutoDelDia de cuando se buscó (las horas se cuentan desde ahí)
+
+function mensaje(html) { resultado.innerHTML = `<p class="provisorio">${html}</p>`; }
+
+async function buscarViaje() {
+  lista.hidden = true;
+  if (!desde && campoDesde.value.trim()) { avisar('Elegí «Desde» de la lista.'); campoDesde.focus(); return; }
+  if (!hasta) { avisar(campoHasta.value.trim() ? 'Elegí «Hasta» de la lista.' : 'Escribí a dónde vas.'); campoHasta.focus(); return; }
+  if (!desde) desde = { nombre: MI_UBICACION, lngLat: null };
+  let origen = desde.lngLat;
+  if (!origen) {
+    mensaje('Buscando tu ubicación…');
+    origen = await obtenerUbicacion();
+    if (!origen) { mensaje('Sin tu ubicación no puedo saber desde dónde salís: escribilo en «Desde».'); return; }
+  }
+  if (!motorListo) {
+    mensaje('Cargando el planificador… (unos segundos, la primera vez)');
+    await cuandoEsteListo();
+    if (motorFallo) { mensaje('No se pudo cargar el planificador. Probá recargar la página.'); return; }
+  }
+  mensaje('Buscando las mejores opciones…');
+  const ahora = ahoraEnMontevideo();
+  horaDeBusqueda = ahora.minutoDelDia;
+  try {
+    opciones = await pedir('planificar', {
+      oLat: origen[1], oLon: origen[0], dLat: hasta.lngLat[1], dLon: hasta.lngLat[0], ...ahora, prioridad: 0,
+    });
+  } catch (e) {
+    console.error(e);
+    mensaje('Algo salió mal al buscar el viaje. Probá de nuevo.');
+    return;
+  }
+  origenUsado = origen;
+  mostrarOpciones();
+}
+let origenUsado = null;
+
+// ---------- Horas y textos ----------
+function hora(minDesdeAhora) {
+  const m = ((horaDeBusqueda + minDesdeAhora) % 1440 + 1440) % 1440;
+  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+}
+function duracion(min) {
+  if (min < 60) return `${min} min`;
+  return `${Math.floor(min / 60)} h ${min % 60 ? `${min % 60} min` : ''}`.trim();
+}
+function chapa(t) {
+  return `<span class="chapa" style="background:${t.color};color:${t.colorTexto}">${esc(t.linea)}</span>`;
+}
+function salirTexto(o) {
+  if (o.salirEnMin <= 0) return 'Salí ya';
+  return `Salí en ${duracion(o.salirEnMin)}`;
+}
+
+// ---------- Las opciones ----------
+function mostrarOpciones() {
+  if (!opciones.length) {
+    dibujar(null);
+    mensaje('No encontré cómo llegar saliendo ahora (puede que a esta hora no haya ómnibus cerca). Probá con otro punto de partida.');
+    return;
+  }
+  resultado.innerHTML = '<h3 class="titulo-opciones">Opciones · saliendo ahora</h3>' + opciones.map((o, i) => {
+    const pasos = o.tramos.map((t) => t.tipo === 'omnibus'
+      ? (t.sinBajarse ? `<span class="sigue" title="Sigue el mismo ómnibus">=</span>${chapa(t)}` : chapa(t))
+      : `<span class="a-pie"><svg class="ic"><use href="#i-caminar"/></svg>${t.minutos}</span>`)
+      .filter((p, j, a) => !(p.startsWith('<span class="a-pie"') && /<\/svg>0<\/span>$/.test(p)))
+      .join('<span class="flecha">›</span>');
+    const primero = o.tramos.find((t) => t.tipo === 'omnibus');
+    return `<button class="opcion" data-i="${i}">` +
+      `<div class="opcion-arriba"><b class="duracion">${duracion(o.llegadaMin - Math.max(0, o.salirEnMin))}</b>` +
+      `<span class="horas">${hora(Math.max(0, o.salirEnMin))} – ${hora(o.llegadaMin)}</span></div>` +
+      `<div class="opcion-pasos">${pasos}</div>` +
+      `<div class="opcion-pie"><b>${salirTexto(o)}</b>${primero ? ` · desde ${esc(primero.subida)}` : ''}</div>` +
+      '</button>';
+  }).join('') + '<p class="pie-tarjeta">Según los horarios de la Intendencia y del Ministerio de Transporte.</p>';
+  resultado.querySelectorAll('.opcion').forEach((b) => {
+    b.onclick = () => abrirPasoAPaso(Number(b.dataset.i));
+    b.onmouseenter = () => dibujar(opciones[Number(b.dataset.i)]);
+  });
+  dibujar(opciones[0], true);
+  // #opcion=N abre ese paso a paso (para probar sin tocar)
+  const m = /opcion=(\d+)/.exec(location.hash);
+  if (m && opciones[Number(m[1])]) abrirPasoAPaso(Number(m[1]));
+}
+
+// ---------- Paso a paso ----------
+function abrirPasoAPaso(i) {
+  const o = opciones[i];
+  const filas = [];
+  filas.push(paso('inicio', `<b>Salí de ${esc(desde.nombre)}</b>`, hora(Math.max(0, o.salirEnMin))));
+  for (const t of o.tramos) {
+    if (t.tipo === 'caminata') {
+      if (t.minutos <= 0 && t.metros < 30) continue;
+      filas.push(paso('caminata', `Caminá ${duracion(Math.max(1, t.minutos))} <span class="metros">(${t.metros} m)</span>` +
+        `<small>hasta ${t.hasta ? esc(t.hasta) : 'tu destino'}</small>`));
+    } else if (t.sinBajarse) {
+      filas.push(paso('omnibus', `${chapa(t)} <b>Quedate arriba</b><small>En la terminal el mismo ómnibus sigue como ${esc(t.linea)} → ${esc(t.destino)}` +
+        `${t.puedeSerElMismo ? '. Si te hacen bajar, esperá el siguiente en la misma parada' : ''}</small>` +
+        `<small>${t.paradas} paradas · bajate en ${esc(t.bajada)} ≈ ${hora(t.llegadaMin)}</small>`, '', t.color));
+    } else {
+      filas.push(paso('omnibus', `${chapa(t)} <b>→ ${esc(t.destino || 'su destino')}</b>` +
+        `<small>Tomalo en ${esc(t.subida)} a las <b>${hora(t.salidaMin)}</b></small>` +
+        `<small>${t.paradas} ${t.paradas === 1 ? 'parada' : 'paradas'} · bajate en ${esc(t.bajada)} ≈ ${hora(t.llegadaMin)}</small>` +
+        (t.suburbana ? '<small>Suburbana: según el horario del Ministerio</small>' : ''), '', t.color));
+    }
+  }
+  filas.push(paso('fin', `<b>Llegás a ${esc(hasta.nombre)}</b>`, `≈ ${hora(o.llegadaMin)}`));
+  mostrarEnPanel(
+    `<div class="encabezado-paso"><b class="duracion">${duracion(o.llegadaMin - Math.max(0, o.salirEnMin))}</b>` +
+    `<span class="horas">${salirTexto(o)} · llegás ≈ ${hora(o.llegadaMin)}</span></div>` +
+    `<ol class="pasos">${filas.join('')}</ol>` +
+    '<p class="pie-tarjeta">Horarios teóricos. En la app, el viaje en curso te avisa cuándo bajarte.</p>',
+    () => dibujar(opciones[0], true),
+  );
+  dibujar(o, true);
+}
+
+function paso(tipo, html, horaTexto = '', color = '') {
+  const icono = tipo === 'caminata' ? '<svg class="ic"><use href="#i-caminar"/></svg>'
+    : tipo === 'omnibus' ? '<svg class="ic"><use href="#i-bus"/></svg>'
+      : `<span class="punto-paso ${tipo}"></span>`;
+  return `<li class="paso ${tipo}" style="${color ? `--color-linea:${color}` : ''}">` +
+    `<div class="icono-paso">${icono}</div><div class="texto-paso">${html}</div>` +
+    `${horaTexto ? `<div class="hora-paso">${horaTexto}</div>` : ''}</li>`;
+}
+
+// ---------- El viaje en el mapa ----------
+let dibujado = null;
+
+function oscurecer(hex, cuanto = 0.4) {
+  const c = parseInt(hex.slice(1), 16);
+  const canal = (d) => Math.round(((c >> d) & 255) * (1 - cuanto));
+  return `#${((canal(16) << 16) | (canal(8) << 8) | canal(0)).toString(16).padStart(6, '0')}`;
+}
+
+function geojsonDe(o) {
+  const features = [];
+  if (!o) return { type: 'FeatureCollection', features };
+  for (const t of o.tramos) {
+    if (t.puntos.length < 2) continue;
+    features.push({
+      type: 'Feature',
+      geometry: { type: 'LineString', coordinates: t.puntos },
+      properties: t.tipo === 'omnibus'
+        ? { tipo: 'omnibus', color: t.color, borde: oscurecer(t.color) }
+        : { tipo: 'caminata' },
+    });
+  }
+  const primero = o.tramos[0]?.puntos[0] || origenUsado;
+  const ultimoT = o.tramos[o.tramos.length - 1];
+  const ultimo = ultimoT?.puntos[ultimoT.puntos.length - 1] || hasta?.lngLat;
+  if (primero) features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: primero }, properties: { tipo: 'origen' } });
+  if (ultimo) features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: ultimo }, properties: { tipo: 'destino' } });
+  // Subidas y bajadas
+  for (const t of o.tramos.filter((x) => x.tipo === 'omnibus' && !x.sinBajarse)) {
+    features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: t.puntos[0] }, properties: { tipo: 'subida', color: t.color } });
+  }
+  return { type: 'FeatureCollection', features };
+}
+
+function agregarCapasViaje() {
+  if (mapa.getSource('viaje')) return;
+  mapa.addSource('viaje', { type: 'geojson', data: geojsonDe(dibujado) });
+  const antes = mapa.getLayer('paradas') ? 'paradas' : undefined;
+  const ancho = (a, b, c) => ['interpolate', ['linear'], ['zoom'], 11, a, 14, b, 17, c];
+  mapa.addLayer({
+    id: 'viaje-caminata', type: 'line', source: 'viaje', filter: ['==', ['get', 'tipo'], 'caminata'],
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': '#7E7E7E', 'line-width': ancho(2, 3, 5), 'line-dasharray': [0.1, 2] },
+  }, antes);
+  mapa.addLayer({
+    id: 'viaje-borde', type: 'line', source: 'viaje', filter: ['==', ['get', 'tipo'], 'omnibus'],
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': ['get', 'borde'], 'line-width': ancho(4, 6.5, 9) },
+  }, antes);
+  mapa.addLayer({
+    id: 'viaje-omnibus', type: 'line', source: 'viaje', filter: ['==', ['get', 'tipo'], 'omnibus'],
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': ['get', 'color'], 'line-width': ancho(2.5, 4, 6) },
+  }, antes);
+  mapa.addLayer({
+    id: 'viaje-puntos', type: 'circle', source: 'viaje', filter: ['==', ['geometry-type'], 'Point'],
+    paint: {
+      'circle-radius': ['match', ['get', 'tipo'], 'subida', 5.5, 7.5],
+      'circle-color': ['match', ['get', 'tipo'], 'origen', '#2F7DE1', 'destino', '#E53935', ['get', 'color']],
+      'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2.5,
+    },
+  });
+}
+alCargarEstilo(agregarCapasViaje);
+
+function dibujar(o, encuadrar = false) {
+  dibujado = o;
+  const fuente = mapa.getSource('viaje');
+  if (fuente) fuente.setData(geojsonDe(o));
+  if (!o || !encuadrar) return;
+  const todos = o.tramos.flatMap((t) => t.puntos);
+  if (!todos.length) return;
+  const caja = todos.reduce((b, p) => [[Math.min(b[0][0], p[0]), Math.min(b[0][1], p[1])], [Math.max(b[1][0], p[0]), Math.max(b[1][1], p[1])]],
+    [[todos[0][0], todos[0][1]], [todos[0][0], todos[0][1]]]);
+  mapa.fitBounds(caja, { padding: margenesMapa(), maxZoom: 16, duration: 600 });
+}
+
+// Lo que tapa el panel: en la compu a la izquierda, en el celular la hoja de abajo
+function margenesMapa() {
+  const panel = $('#panel').getBoundingClientRect();
+  if (innerWidth <= 760) return { top: 80, bottom: innerHeight - panel.top + 24, left: 32, right: 32 };
+  return { top: 90, bottom: 40, left: panel.right + 40, right: 90 };
+}
+
+// ---------- «¿Cómo llego acá?» desde el mapa ----------
+let globo = null;
+function ofrecerIrAca(lngLat) {
+  if (globo) globo.remove();
+  const el = document.createElement('div');
+  el.innerHTML = '<button class="ir-aca globo-boton">¿Cómo llego acá?</button>';
+  el.querySelector('button').onclick = () => {
+    globo.remove();
+    irA({ nombre: 'Punto en el mapa', lngLat: [lngLat.lng, lngLat.lat] });
+  };
+  globo = new maplibregl.Popup({ closeButton: false, offset: 8, className: 'globo-ir' }).setLngLat(lngLat).setDOMContent(el).addTo(mapa);
+}
+mapa.on('contextmenu', (e) => ofrecerIrAca(e.lngLat));
+// En el celular: mantener apretado
+let apretado = null;
+mapa.on('touchstart', (e) => {
+  if (e.originalEvent.touches.length !== 1) return;
+  const lngLat = e.lngLat;
+  clearTimeout(apretado);
+  apretado = setTimeout(() => ofrecerIrAca(lngLat), 600);
+});
+for (const ev of ['touchend', 'touchmove', 'touchcancel', 'movestart']) mapa.on(ev, () => clearTimeout(apretado));
+
+function irA(lugar) {
+  ponerLugar('hasta', lugar);
+  // Volver a la pestaña Viaje si estaba en otra cosa
+  if (!$('#vista-viaje').classList.contains('activa')) {
+    document.querySelector('.pestana[data-pestana="viaje"]').click();
+  }
+  buscarViaje();
+}
+
+// La tarjeta de parada tiene «¿Cómo llego acá?» (armar.js)
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.ir-aca[data-lat]');
+  if (!b) return;
+  irA({ nombre: b.dataset.nombre, lngLat: [Number(b.dataset.lon), Number(b.dataset.lat)] });
+});
+
+// ---------- Viaje que llega en la dirección (los enlaces que comparte la app: ?o=lat,lon&on=…&d=lat,lon&dn=…) ----------
+function puntoDe(texto) {
+  const partes = (texto || '').split(',').map(Number);
+  if (partes.length !== 2 || partes.some((x) => !Number.isFinite(x))) return null;
+  const [lat, lon] = partes;
+  if (Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+  return [lon, lat];
+}
+const datosDeLaDireccion = new URLSearchParams(location.search);
+const destinoCompartido = puntoDe(datosDeLaDireccion.get('d'));
+if (destinoCompartido) {
+  const origenCompartido = puntoDe(datosDeLaDireccion.get('o'));
+  if (origenCompartido) ponerLugar('desde', { nombre: datosDeLaDireccion.get('on') || 'Punto de partida', lngLat: origenCompartido });
+  ponerLugar('hasta', { nombre: datosDeLaDireccion.get('dn') || 'Destino', lngLat: destinoCompartido });
+  buscarViaje();
+}

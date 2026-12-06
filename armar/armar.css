@@ -109,3 +109,63 @@ button { font-family: inherit; }
 .fila-proximo .minutos + small { display: inline; }
 .fila-proximo .sub { font-size: 12px; }
 .pie-tarjeta { font-size: 12px; color: var(--suave); margin: 12px 2px 0; }
+
+/* ---------- Armar viaje: Desde / Hasta ---------- */
+.buscador-viaje { position: relative; }
+.campos { position: relative; display: grid; gap: 8px; padding-right: 46px; }
+.campo { position: relative; display: flex; align-items: center; background: var(--fondo); border: 1px solid var(--linea); border-radius: 14px; }
+.campo:focus-within { border-color: var(--verde); }
+.campo input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--texto); font: inherit; font-size: 15px; padding: 12px 6px 12px 0; outline: none; }
+.punto-campo { width: 10px; height: 10px; border-radius: 50%; margin: 0 12px 0 14px; flex: none; }
+.punto-campo.desde { background: #2F7DE1; }
+.punto-campo.hasta { background: #E53935; }
+.limpiar { border: 0; background: transparent; color: var(--suave); font-size: 20px; padding: 0 12px; cursor: pointer; }
+.campo input:placeholder-shown + .limpiar { visibility: hidden; }
+.invertir { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--linea); background: var(--panel); color: var(--texto); cursor: pointer; display: grid; place-items: center; padding: 0; }
+.boton-buscar { width: 100%; margin-top: 12px; border: 0; border-radius: 999px; padding: 12px; background: var(--verde); color: #08130c; font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; }
+.sugerencias { position: absolute; left: 0; right: 46px; z-index: 3; margin: 0; padding: 6px; list-style: none; background: var(--panel); border: 1px solid var(--linea); border-radius: 14px; box-shadow: var(--sombra); max-height: 320px; overflow-y: auto; }
+.sugerencias li { display: flex; gap: 10px; align-items: flex-start; padding: 9px 10px; border-radius: 10px; cursor: pointer; font-size: 14px; }
+.sugerencias li:hover { background: color-mix(in srgb, var(--verde) 12%, transparent); }
+.sugerencias li .ic { margin-top: 2px; color: var(--suave); }
+.sugerencias li small { display: block; color: var(--suave); font-size: 12.5px; margin-top: 1px; }
+
+/* ---------- Opciones ---------- */
+#resultadoViaje { margin-top: 14px; }
+.titulo-opciones { font-size: 13px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; color: var(--suave); margin: 6px 2px 8px; }
+.opcion { display: block; width: 100%; text-align: left; font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--linea); border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; cursor: pointer; }
+.opcion:hover { border-color: var(--verde); }
+.opcion-arriba, .encabezado-paso { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.duracion { font-size: 22px; font-weight: 800; }
+.horas { color: var(--suave); font-size: 13.5px; }
+.opcion-pasos { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 8px 0 6px; }
+.opcion-pasos .chapa { min-width: 0; font-size: 13px; padding: 2px 8px; }
+.a-pie { display: inline-flex; align-items: center; gap: 1px; color: var(--suave); font-size: 13px; font-weight: 700; }
+.a-pie .ic { width: 16px; height: 16px; }
+.flecha { color: var(--suave); margin: 0 1px; }
+.sigue { color: var(--suave); font-weight: 800; margin-right: 2px; }
+.opcion-pie { font-size: 13px; color: var(--suave); }
+.opcion-pie b { color: var(--verde-oscuro); }
+@media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .opcion-pie b { color: var(--verde); } }
+:root[data-tema="oscuro"] .opcion-pie b { color: var(--verde); }
+
+/* ---------- Paso a paso ---------- */
+.encabezado-paso { margin: 4px 0 12px; }
+.pasos { list-style: none; margin: 0; padding: 0; }
+.paso { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; position: relative; padding-bottom: 18px; font-size: 14px; line-height: 1.4; }
+.paso:not(:last-child)::before { content: ""; position: absolute; left: 16px; top: 28px; bottom: 2px; border-left: 3px dotted var(--suave); opacity: .55; }
+.paso.omnibus:not(:last-child)::before { border-left: 4px solid var(--color-linea); opacity: 1; left: 15px; }
+.icono-paso { width: 34px; height: 28px; display: grid; place-items: center; color: var(--suave); }
+.paso.omnibus .icono-paso { color: var(--color-linea); }
+.punto-paso { width: 12px; height: 12px; border-radius: 50%; border: 2.5px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.2); }
+.punto-paso.inicio { background: #2F7DE1; }
+.punto-paso.fin { background: #E53935; }
+.texto-paso small { display: block; color: var(--suave); font-size: 13px; }
+.texto-paso .chapa { min-width: 0; font-size: 13px; padding: 2px 8px; margin-right: 4px; }
+.hora-paso { color: var(--suave); font-size: 13px; font-weight: 700; white-space: nowrap; }
+
+/* ---------- ¿Cómo llego acá? ---------- */
+.ir-aca { border: 1px solid var(--borde); background: color-mix(in srgb, var(--verde) 12%, transparent); color: var(--texto); border-radius: 999px; padding: 7px 14px; font: inherit; font-weight: 700; font-size: 13.5px; cursor: pointer; margin: 0 0 12px; }
+.globo-ir .maplibregl-popup-content { background: var(--panel); border-radius: 14px; padding: 6px; box-shadow: var(--sombra); }
+.globo-ir .maplibregl-popup-tip { display: none; }
+.globo-boton { margin: 0; }
+.texto-paso .metros { color: var(--suave); font-size: 13px; }

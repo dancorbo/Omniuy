@@ -98,32 +98,46 @@ $('#botonTema').onclick = async () => {
 
 // ---------- Centrar en mi ubicación (punto azul) ----------
 let puntoAzul = null;
-$('#centrar').onclick = () => {
-  if (!navigator.geolocation || !window.isSecureContext) {
-    avisar('Este navegador no deja usar la ubicación en esta página.');
-    return;
+function ponerPuntoAzul(lngLat) {
+  if (!puntoAzul) {
+    const el = document.createElement('div');
+    el.className = 'punto-ubicacion';
+    puntoAzul = new maplibregl.Marker({ element: el }).setLngLat(lngLat).addTo(mapa);
+  } else {
+    puntoAzul.setLngLat(lngLat);
   }
-  const ubicar = (pos) => {
-    const lngLat = [pos.coords.longitude, pos.coords.latitude];
-    if (!puntoAzul) {
-      const el = document.createElement('div');
-      el.className = 'punto-ubicacion';
-      puntoAzul = new maplibregl.Marker({ element: el }).setLngLat(lngLat).addTo(mapa);
-    } else {
-      puntoAzul.setLngLat(lngLat);
+}
+
+// Tu ubicación como [lon, lat] (y pone el punto azul). Si falla, avisa por qué y devuelve null.
+function obtenerUbicacion() {
+  return new Promise((resolver) => {
+    if (!navigator.geolocation || !window.isSecureContext) {
+      avisar('Este navegador no deja usar la ubicación en esta página.');
+      resolver(null);
+      return;
     }
-    mapa.flyTo({ center: lngLat, zoom: 16 });
-  };
-  const fallar = (err) => {
-    if (err.code === 1) avisar('Le diste que no al permiso de ubicación. Podés activarlo tocando el candadito al lado de la dirección.');
-    else if (err.code === 2) avisar('Activá la ubicación del celular y probá de nuevo.');
-    else avisar('No se pudo encontrar tu ubicación. Probá de nuevo.');
-  };
-  // Primero la precisa; si no llega a tiempo, la aproximada (como la app)
-  navigator.geolocation.getCurrentPosition(ubicar, (err) => {
-    if (err.code === 1) return fallar(err);
-    navigator.geolocation.getCurrentPosition(ubicar, fallar, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
-  }, { enableHighAccuracy: true, timeout: 8000 });
+    const ubicar = (pos) => {
+      const lngLat = [pos.coords.longitude, pos.coords.latitude];
+      ponerPuntoAzul(lngLat);
+      resolver(lngLat);
+    };
+    const fallar = (err) => {
+      if (err.code === 1) avisar('Le diste que no al permiso de ubicación. Podés activarlo tocando el candadito al lado de la dirección.');
+      else if (err.code === 2) avisar('Activá la ubicación del celular y probá de nuevo.');
+      else avisar('No se pudo encontrar tu ubicación. Probá de nuevo.');
+      resolver(null);
+    };
+    // Primero la precisa; si no llega a tiempo, la aproximada (como la app)
+    navigator.geolocation.getCurrentPosition(ubicar, (err) => {
+      if (err.code === 1) return fallar(err);
+      navigator.geolocation.getCurrentPosition(ubicar, fallar, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
+    }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 });
+  });
+}
+
+$('#centrar').onclick = async () => {
+  const lngLat = await obtenerUbicacion();
+  if (lngLat) mapa.flyTo({ center: lngLat, zoom: 16 });
 };
 
 // Cartelito corto arriba del mapa
@@ -154,9 +168,6 @@ const paradasPorId = new Map();
 let paradaAbierta = null; // id de la parada cuya tarjeta está en el panel
 let paradaElegida = null; // id resaltada en el mapa
 
-const avisoInicial = $('#vista-viaje .provisorio');
-const textoInicial = avisoInicial.textContent;
-avisoInicial.textContent = MSG_CARGANDO;
 
 async function cargarHorarios() {
   try {
@@ -178,11 +189,9 @@ async function cargarHorarios() {
     }
     motor = new Motor(horarios, recorridos, empresas);
     estadoMotor = 'listo';
-    avisoInicial.textContent = textoInicial;
   } catch (e) {
     console.error('No se pudieron cargar los horarios', e);
     estadoMotor = 'error';
-    avisoInicial.textContent = MSG_ERROR;
   }
   if (paradaAbierta !== null) refrescarTarjeta();
   abrirDesdeHash();
@@ -286,7 +295,10 @@ function htmlTarjeta(id) {
       }).join('') : '<p class="provisorio">No hay ómnibus en las próximas 2 horas</p>') +
       '<p class="pie-tarjeta">Horarios teóricos de la Intendencia</p>';
   }
-  return `<h2 class="titulo-parada">${esc(nombreDeParada(id))}</h2><div class="numero-parada">Parada Nº ${esc(id)}</div>${cuerpo}`;
+  const p = paradasPorId.get(id);
+  // «¿Cómo llego acá?» lo atiende viaje.js (pone esta parada en «Hasta» y busca)
+  const irAca = p ? `<button class="ir-aca" data-lon="${p.coords[0]}" data-lat="${p.coords[1]}" data-nombre="${esc(nombreDeParada(id))}">¿Cómo llego acá?</button>` : '';
+  return `<h2 class="titulo-parada">${esc(nombreDeParada(id))}</h2><div class="numero-parada">Parada Nº ${esc(id)}</div>${irAca}${cuerpo}`;
 }
 
 function refrescarTarjeta() {
@@ -332,4 +344,7 @@ addEventListener('hashchange', abrirDesdeHash);
 
 cargarHorarios();
 
-export { mapa, mostrarEnPanel, volverDelPanel, alCargarEstilo };
+export {
+  mapa, mostrarEnPanel, volverDelPanel, alCargarEstilo, avisar, esc, ahoraEnMontevideo, obtenerUbicacion,
+  nombreDeParada, paradasPorId,
+};
