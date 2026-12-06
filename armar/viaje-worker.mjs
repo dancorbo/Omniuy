@@ -44,9 +44,25 @@ async function cargar() {
     };
     postMessage({ listo: true });
     for (const m of cola.splice(0)) atender(m);
+    prepararDeAPoco();
   } catch (e) {
     postMessage({ listo: false, error: String(e && e.message || e) });
   }
+}
+
+// Lo pesado (horarios, calles, el planificador, los lugares y la tarjeta de parada) se arma por detrás, de a una parte
+// y dejando pasar entre medio los pedidos que llegan (los ómnibus en vivo no esperan). Si algo se pide antes, se arma
+// en ese momento
+function prepararDeAPoco() {
+  const pasos = [0, 1, 2, 3].map((p) => () => motor.preparar(p));
+  pasos.push(() => { if (!motorHorarios) motorHorarios = armarMotorHorarios(); });
+  const siguiente = () => {
+    const paso = pasos.shift();
+    if (!paso) return;
+    try { paso(); } catch (e) { console.warn(e); }
+    setTimeout(siguiente, 30);
+  };
+  setTimeout(siguiente, 300);
 }
 
 async function atender({ id, tipo, ...d }) {
