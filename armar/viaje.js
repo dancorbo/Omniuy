@@ -2,6 +2,7 @@
 // el paso a paso con el viaje dibujado en el mapa. El cálculo corre por detrás (viaje-worker.mjs).
 import {
   mapa, mostrarEnPanel, alCargarEstilo, avisar, esc, ahoraEnMontevideo, obtenerUbicacion, ponerBuses, soloLosDe, cadaTanto,
+  textoMinutosBus,
 } from './armar.js';
 
 const $ = (s) => document.querySelector(s);
@@ -302,7 +303,8 @@ function textoVivoPaso(i) {
 function mostrarBusDelPlan() {
   const i = opciones.indexOf(dibujado);
   const v = enVivo.get(i);
-  ponerBuses('plan', v ? [{ ...v, gris: !v.alcanzable }] : []);
+  // Con los minutos debajo; el que no alcanzás, gris y «no llegás» (si no, parecía el tuyo)
+  ponerBuses('plan', v ? [{ ...v, gris: !v.alcanzable, texto: v.alcanzable ? textoMinutosBus(v.llegaEnMin) : 'no llegás' }] : []);
 }
 
 // ---------- Paso a paso ----------

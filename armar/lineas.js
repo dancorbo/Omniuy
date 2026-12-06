@@ -1,6 +1,6 @@
 // Armá tu viaje (local), etapa 3: la pestaña «Líneas» como en la app: buscador por número o a dónde va, las 10 más
 // frecuentes y la línea entera en el mapa (sus sentidos y sus paradas).
-import { mapa, mostrarEnPanel, alCargarEstilo, esc, elegirEnMapa, ponerBuses, soloLosDe, cadaTanto, avisar } from './armar.js';
+import { mapa, mostrarEnPanel, alCargarEstilo, esc, elegirEnMapa, ponerBuses, soloLosDe, cadaTanto, avisar, textoCorto } from './armar.js';
 import { pedir, cuandoEsteListo, estadoMotor, chapa, oscurecer, margenesMapa } from './viaje.js';
 
 const $ = (s) => document.querySelector(s);
@@ -88,7 +88,8 @@ function mostrarBusesDeLinea() {
   if (!l) { ponerBuses('linea', []); return; }
   const destino = sentidoElegido === -1 ? null : l.sentidos[sentidoElegido].destino;
   const lista = destino ? busesDeLaLinea.filter((b) => b.destino === destino) : busesDeLaLinea;
-  ponerBuses('linea', lista);
+  // Hacia dónde va cada uno, a su derecha; con un sentido elegido todos van al mismo lado y no hace falta (como la app)
+  ponerBuses('linea', lista.map((b) => ({ ...b, texto: destino ? '' : textoCorto(b.destino), alLado: true })));
   const cuantos = $('#cuantosEnVivo');
   if (cuantos) {
     cuantos.innerHTML = lista.length

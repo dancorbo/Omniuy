@@ -88,7 +88,7 @@ mapa.on('style.load', () => {
   estiloCargado = true;
   alCargarEstiloFns.forEach((fn) => fn());
   // Los ómnibus en vivo, arriba de las capas que se agregaron después (viaje, línea)
-  if (mapa.getLayer('buses-fondo')) { mapa.moveLayer('buses-fondo'); mapa.moveLayer('buses-numero'); }
+  if (mapa.getLayer('buses')) mapa.moveLayer('buses');
 });
 
 let pedidoDeTema = 0;
@@ -243,8 +243,8 @@ function elegirEnMapa(id) {
 mapa.on('click', (e) => {
   const { x, y } = e.point;
   // Un ómnibus en vivo: su línea entera (lo atiende lineas.js)
-  const bus = mapa.getLayer('buses-fondo')
-    ? mapa.queryRenderedFeatures([[x - 10, y - 10], [x + 10, y + 10]], { layers: ['buses-fondo'] })
+  const bus = mapa.getLayer('buses')
+    ? mapa.queryRenderedFeatures([[x - 12, y - 10], [x + 12, y + 10]], { layers: ['buses'] })
     : [];
   if (bus.length) {
     document.dispatchEvent(new CustomEvent('ver-linea', { detail: bus[0].properties.linea }));
@@ -338,7 +338,55 @@ function soloLosDe(dueno, si) {
   if (si) soloDe.add(dueno); else soloDe.delete(dueno);
   ponerBuses(dueno, busesPorDueno.get(dueno) || []);
 }
-function geojsonBuses() {
+// ---------- Cómo se mueven (MovimientoOmnibus.kt de la app) ----------
+// Cada ómnibus se desliza por la calle desde donde se lo ve hasta su lugar nuevo, en vez de saltar: solo el DIBUJO, por
+// el camino que da el motor (sobre su recorrido). Dura un poco más que lo que tarda el dato siguiente, como en la app
+const DESLIZAR_MS = { cerca: 16500, linea: 11500, parada: 11500, plan: 8000 };
+const tramos = new Map(); // número del ómnibus → { camino, metros, inicio, duracion }
+function metrosEntre(a, b) {
+  const x = (b[0] - a[0]) * 111320 * Math.cos((a[1] * Math.PI) / 180);
+  const y = (b[1] - a[1]) * 110540;
+  return Math.hypot(x, y);
+}
+function puntoDelTramo(t, ahora) {
+  const fin = t.camino[t.camino.length - 1];
+  const avance = (ahora - t.inicio) / t.duracion;
+  if (t.camino.length < 2 || avance >= 1) return fin;
+  const buscado = t.metros[t.metros.length - 1] * Math.max(0, avance);
+  const i = t.metros.findIndex((m) => m >= buscado);
+  if (i <= 0) return i === 0 ? t.camino[0] : fin;
+  const largo = t.metros[i] - t.metros[i - 1];
+  const f = largo === 0 ? 1 : (buscado - t.metros[i - 1]) / largo;
+  const a = t.camino[i - 1];
+  const b = t.camino[i];
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+}
+function nuevoTramo(b, duracion, ahora) {
+  const destino = [b.lon, b.lat];
+  const antes = tramos.get(b.id);
+  if (antes) {
+    const fin = antes.camino[antes.camino.length - 1];
+    // No se movió: sigue con lo que estaba haciendo
+    if (fin[0] === destino[0] && fin[1] === destino[1]) return;
+  }
+  // Con camino, desde donde se lo ve ahora (si todavía iba deslizándose, desde ahí) por la calle hasta su lugar
+  let camino = [destino];
+  if (antes && b.camino && b.camino.length > 1 && duracion > 0) {
+    camino = [puntoDelTramo(antes, ahora), ...b.camino.slice(1)];
+  }
+  const metros = [0];
+  for (let i = 1; i < camino.length; i++) metros.push(metros[i - 1] + metrosEntre(camino[i - 1], camino[i]));
+  tramos.set(b.id, { camino, metros, inicio: ahora, duracion });
+}
+
+// El texto de cada ómnibus: el rumbo de los cerca, en letra chica debajo; el de la línea entera, al costado; los
+// minutos debajo (ver BusEnMapa en la app). Lo pone quien manda los ómnibus (texto, chico, alLado)
+function textoCorto(texto, maximo = 20) {
+  return !texto || texto.length <= maximo ? texto || '' : `${texto.slice(0, maximo - 1).trimEnd()}…`;
+}
+const textoMinutosBus = (minutos) => (minutos <= 0 ? 'ya llega' : `${minutos} min`);
+
+function geojsonBuses(ahora = performance.now()) {
   const vistos = new Set();
   const features = [];
   const manda = soloDe.has('linea') ? 'linea' : soloDe.has('plan') ? 'plan' : null;
@@ -346,43 +394,99 @@ function geojsonBuses() {
     // Los de la parada abierta se ven siempre (son los que la tarjeta dice que vienen)
     if (manda && dueno !== manda && dueno !== 'parada') continue;
     for (const b of lista) {
-      const clave = `${b.linea}|${b.coche ?? `${b.lon},${b.lat}`}`;
+      const clave = b.id ?? `${b.linea}|${b.coche ?? `${b.lon},${b.lat}`}`;
       if (vistos.has(clave)) continue;
       vistos.add(clave);
-      features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [b.lon, b.lat] },
-        properties: { linea: b.linea, color: b.color, colorTexto: b.colorTexto, gris: !!b.gris } });
+      const t = b.id != null ? tramos.get(b.id) : null;
+      features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: t ? puntoDelTramo(t, ahora) : [b.lon, b.lat] },
+        properties: {
+          linea: b.linea, icono: `chapa|${b.linea}|${b.color}|${b.colorTexto}|${b.gris ? 1 : 0}`,
+          texto: b.texto || '', tamano: b.chico ? 11 : 13,
+          ancla: b.alLado ? 'left' : 'top',
+          corrimiento: b.alLado ? [1.6 + b.linea.length * 0.32, 0] : [0, 1.15],
+        } });
     }
   }
   return { type: 'FeatureCollection', features };
 }
-function ponerBuses(dueno, lista) {
-  if (lista && lista.length) busesPorDueno.set(dueno, lista); else busesPorDueno.delete(dueno);
-  const fuente = mapa.getSource('buses');
-  if (!fuente) return;
-  fuente.setData(geojsonBuses());
-  // Siempre arriba de todo (las capas del viaje y de la línea se agregan después)
-  if (mapa.getLayer('buses-fondo')) { mapa.moveLayer('buses-fondo'); mapa.moveLayer('buses-numero'); }
+
+let cuadro = null;
+let ultimoCuadro = 0;
+// Mientras alguno se desliza, se redibuja ~30 veces por segundo
+function animar() {
+  cuadro = null;
+  const ahora = performance.now();
+  const moviendo = [...tramos.values()].some((t) => t.camino.length > 1 && ahora - t.inicio < t.duracion);
+  if (!moviendo) { dibujarBuses(ahora); return; }
+  if (ahora - ultimoCuadro >= 33) { ultimoCuadro = ahora; dibujarBuses(ahora); }
+  cuadro = requestAnimationFrame(animar);
 }
+function dibujarBuses(ahora) {
+  const fuente = mapa.getSource('buses');
+  if (fuente) fuente.setData(geojsonBuses(ahora));
+}
+
+function ponerBuses(dueno, lista) {
+  const ahora = performance.now();
+  if (lista && lista.length) busesPorDueno.set(dueno, lista); else busesPorDueno.delete(dueno);
+  for (const b of lista || []) if (b.id != null) nuevoTramo(b, DESLIZAR_MS[dueno] ?? 8000, ahora);
+  // Los que ya no se ven en ningún lado se olvidan (al volver aparecen donde están)
+  const enUso = new Set([...busesPorDueno.values()].flat().map((b) => b.id).filter((id) => id != null));
+  for (const id of tramos.keys()) if (!enUso.has(id)) tramos.delete(id);
+  dibujarBuses(ahora);
+  if (!cuadro) cuadro = requestAnimationFrame(animar);
+  // Siempre arriba de todo (las capas del viaje y de la línea se agregan después)
+  if (mapa.getLayer('buses')) mapa.moveLayer('buses');
+}
+// Al dejar de ver la página, se olvida dónde iban (al volver aparecen donde están, sin deslizarse desde lejos)
+document.addEventListener('visibilitychange', () => { if (document.hidden) tramos.clear(); });
+
+// La chapita de cada ómnibus (iconoChapaBus de la app): un rectángulo redondeado del color de su empresa con el número
+// de la línea, borde blanco, 22,4 de alto y al menos 1,7 veces más ancha. Se dibuja cuando el mapa la pide
+mapa.on('styleimagemissing', (e) => {
+  if (!e.id.startsWith('chapa|')) return;
+  const [, linea, color, colorTexto, gris] = e.id.split('|');
+  const d = Math.max(2, Math.ceil(window.devicePixelRatio || 1));
+  const alto = 22.4 * d;
+  const borde = 1.6 * d;
+  const letra = `700 ${(linea.length >= 4 ? 13 : 15) * 0.8 * d}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+  const medir = document.createElement('canvas').getContext('2d');
+  medir.font = letra;
+  const ancho = Math.ceil(Math.max(alto * 1.7, medir.measureText(linea).width + 2 * borde + 14.4 * d));
+  const lienzo = document.createElement('canvas');
+  lienzo.width = ancho;
+  lienzo.height = Math.ceil(alto);
+  const c = lienzo.getContext('2d');
+  const radio = 8.8 * d;
+  const redondeado = (x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
+  c.fillStyle = '#ffffff';
+  redondeado(0, 0, lienzo.width, lienzo.height, radio);
+  c.fillStyle = gris === '1' ? '#9E9E9E' : color;
+  redondeado(borde, borde, lienzo.width - 2 * borde, lienzo.height - 2 * borde, radio - borde);
+  c.fillStyle = gris === '1' ? '#ffffff' : colorTexto;
+  c.font = letra;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText(linea, lienzo.width / 2, lienzo.height / 2 + 0.5 * d);
+  if (!mapa.hasImage(e.id)) mapa.addImage(e.id, c.getImageData(0, 0, lienzo.width, lienzo.height), { pixelRatio: d });
+});
+
 alCargarEstilo(() => {
   if (mapa.getSource('buses')) return;
   mapa.addSource('buses', { type: 'geojson', data: geojsonBuses() });
-  // Una pastilla del color de la empresa con el número de la línea, arriba de todo
+  // Arriba de todo: la chapita, y su rumbo o sus minutos (si los textos se pisan, se ocultan los que sobran)
   mapa.addLayer({
-    id: 'buses-fondo', type: 'circle', source: 'buses',
-    paint: {
-      'circle-color': ['case', ['get', 'gris'], '#9E9E9E', ['get', 'color']],
-      'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 7, 16, 13],
-      'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2,
-    },
-  });
-  mapa.addLayer({
-    id: 'buses-numero', type: 'symbol', source: 'buses',
+    id: 'buses', type: 'symbol', source: 'buses',
     layout: {
-      'text-field': ['get', 'linea'], 'text-font': ['Noto Sans Bold'],
-      'text-size': ['interpolate', ['linear'], ['zoom'], 11, 8, 16, 11],
-      'text-allow-overlap': true, 'text-ignore-placement': true,
+      'icon-image': ['get', 'icono'], 'icon-allow-overlap': true, 'icon-ignore-placement': true,
+      'text-field': ['get', 'texto'], 'text-font': ['Noto Sans Bold'], 'text-size': ['get', 'tamano'],
+      'text-max-width': 30, 'text-anchor': ['get', 'ancla'], 'text-offset': ['get', 'corrimiento'],
+      'text-allow-overlap': false, 'text-optional': true,
     },
-    paint: { 'text-color': ['case', ['get', 'gris'], '#ffffff', ['get', 'colorTexto']] },
+    paint: {
+      'text-color': oscuro ? '#FFFFFF' : '#263238',
+      'text-halo-color': oscuro ? '#000000' : '#FFFFFF', 'text-halo-width': 2,
+    },
   });
 });
 
@@ -404,8 +508,8 @@ document.addEventListener('click', (e) => {
   const fila = e.target.closest('[data-ver-linea]');
   if (fila) document.dispatchEvent(new CustomEvent('ver-linea', { detail: fila.dataset.verLinea }));
 });
-mapa.on('mousemove', 'buses-fondo', () => { mapa.getCanvas().style.cursor = 'pointer'; });
-mapa.on('mouseleave', 'buses-fondo', () => { mapa.getCanvas().style.cursor = ''; });
+mapa.on('mousemove', 'buses', () => { mapa.getCanvas().style.cursor = 'pointer'; });
+mapa.on('mouseleave', 'buses', () => { mapa.getCanvas().style.cursor = ''; });
 
 // Vuelve a dibujar la tarjeta abierta con lo que ya se sabe
 function pintarTarjeta() {
@@ -477,4 +581,5 @@ cargarParadas();
 export {
   mapa, mostrarEnPanel, volverDelPanel, alCargarEstilo, avisar, esc, ahoraEnMontevideo, obtenerUbicacion,
   nombreDeParada, paradasPorId, abrirParada, elegirEnMapa, ponerEnVivoParada, ponerBuses, soloLosDe, cadaTanto,
+  textoCorto, textoMinutosBus,
 };

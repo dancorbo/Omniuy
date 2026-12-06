@@ -1,7 +1,7 @@
 // Armá tu viaje (local), etapa 4: en vivo en la tarjeta de una parada (cada 20 s, como la app): «llega en N min ● en
 // vivo» y dónde vienen esos ómnibus en el mapa; y los ómnibus cerca. El viaje y las líneas tienen el suyo en viaje.js
 // y lineas.js.
-import { mapa, ahoraEnMontevideo, ponerEnVivoParada, ponerBuses, cadaTanto } from './armar.js';
+import { mapa, ahoraEnMontevideo, ponerEnVivoParada, ponerBuses, cadaTanto, textoCorto, textoMinutosBus } from './armar.js';
 import { pedir, cuandoEsteListo, estadoMotor } from './trabajador.js';
 
 const CADA_MS = 20000;
@@ -19,7 +19,8 @@ document.addEventListener('parada-abierta', async (e) => {
     const lista = await pedir('enVivoParada', { idParada: id, ...ahoraEnMontevideo() });
     if (detenido) return;
     ponerEnVivoParada(id, lista);
-    ponerBuses('parada', lista);
+    // Con los minutos que le faltan debajo (como la app)
+    ponerBuses('parada', lista.map((b) => ({ ...b, texto: textoMinutosBus(b.minutos) })));
   }, CADA_MS);
   parar = () => { detenido = true; detener(); };
 });
@@ -53,7 +54,8 @@ function revisarZona() {
     const detener = cadaTanto(async () => {
       const c = mapa.getCenter();
       const lista = await pedir('enVivoCerca', { lat: c.lat, lon: c.lng });
-      if (!detenido) ponerBuses('cerca', lista);
+      // Con su rumbo debajo, en letra más chica (así no se confunden los que van y los que vuelven)
+      if (!detenido) ponerBuses('cerca', lista.map((b) => ({ ...b, texto: textoCorto(b.destino), chico: true })));
     }, CADA_MS_CERCA);
     pararCerca = () => { detenido = true; detener(); };
   }, 600);
