@@ -1,7 +1,7 @@
 // Armá tu viaje (local), etapa 2: Desde / Hasta con el buscador de la app, las opciones del planificador de la app y
 // el paso a paso con el viaje dibujado en el mapa. El cálculo corre por detrás (viaje-worker.mjs).
 import {
-  mapa, mostrarEnPanel, alCargarEstilo, avisar, esc, ahoraEnMontevideo, obtenerUbicacion,
+  mapa, mostrarEnPanel, alCargarEstilo, avisar, esc, ahoraEnMontevideo, obtenerUbicacion, ponerBuses, cadaTanto,
 } from './armar.js';
 
 const $ = (s) => document.querySelector(s);
@@ -201,6 +201,7 @@ async function buscarViaje() {
   }
   origenUsado = origen;
   mostrarOpciones();
+  empezarEnVivo();
 }
 let origenUsado = null;
 
@@ -239,7 +240,7 @@ function mostrarOpciones() {
       `<div class="opcion-arriba"><b class="duracion">${duracion(o.llegadaMin - Math.max(0, o.salirEnMin))}</b>` +
       `<span class="horas">${hora(Math.max(0, o.salirEnMin))} – ${hora(o.llegadaMin)}</span></div>` +
       `<div class="opcion-pasos">${pasos}</div>` +
-      `<div class="opcion-pie"><b>${salirTexto(o)}</b>${primero ? ` · desde ${esc(primero.subida)}` : ''}</div>` +
+      `<div class="opcion-pie" data-pie="${i}">${pieOpcion(o, i)}</div>` +
       '</button>';
   }).join('') + '<p class="pie-tarjeta">Según los horarios de la Intendencia y del Ministerio de Transporte.</p>';
   resultado.querySelectorAll('.opcion').forEach((b) => {
@@ -252,11 +253,72 @@ function mostrarOpciones() {
   if (m && opciones[Number(m[1])]) abrirPasoAPaso(Number(m[1]));
 }
 
+// El pie de una opción: «Salí en…» o, si hay un ómnibus en vivo, cuándo llega a tu parada (como la app)
+function pieOpcion(o, i) {
+  const primero = o.tramos.find((t) => t.tipo === 'omnibus');
+  const desdeDonde = primero ? ` · desde ${esc(primero.subida)}` : '';
+  const v = enVivo.get(i);
+  if (!v) return `<b>${salirTexto(o)}</b>${desdeDonde}`;
+  const etiqueta = '<span class="etiqueta-vivo"><i></i>en vivo</span>';
+  if (!v.alcanzable) {
+    return `<span class="no-llegas">El ${esc(v.linea)} pasa en ${v.llegaEnMin} min: no llegás</span> ${etiqueta}<br>` +
+      `<b>${salirTexto(o)}</b>${desdeDonde}`;
+  }
+  return `<b class="minutos en-vivo">${esc(v.linea)} llega en ${v.llegaEnMin === 0 ? 'menos de 1' : v.llegaEnMin} min</b> ${etiqueta}` +
+    `${v.trasbordoEnRiesgo ? '<br><span class="no-llegas">Viene atrasado: podés perder el trasbordo</span>' : ''}${desdeDonde}`;
+}
+
+// ---------- En vivo (etapa 4): el primer ómnibus de cada opción, cada 30 s ----------
+let enVivo = new Map(); // índice de la opción → dato en vivo
+let pararEnVivo = null;
+let planDelEnVivo = 0;
+const CADA_MS_PLAN = 30000;
+const MAXIMO_EN_VIVO_MIN = 60; // después de una hora el plan ya no sirve: no se pregunta más
+
+function empezarEnVivo() {
+  if (pararEnVivo) pararEnVivo();
+  pararEnVivo = null;
+  enVivo = new Map();
+  ponerBuses('plan', []);
+  if (!opciones.some((o) => o.tramos.some((t) => t.tipo === 'omnibus'))) return;
+  const miPlan = ++planDelEnVivo;
+  const empezo = Date.now();
+  pararEnVivo = cadaTanto(async () => {
+    if (Date.now() - empezo > MAXIMO_EN_VIVO_MIN * 60000) { pararEnVivo(); return; }
+    const lista = await pedir('enVivoPlan', ahoraEnMontevideo());
+    if (miPlan !== planDelEnVivo) return;
+    enVivo = new Map(lista.map((v) => [v.opcion, v]));
+    resultado.querySelectorAll('[data-pie]').forEach((el) => {
+      const i = Number(el.dataset.pie);
+      if (opciones[i]) el.innerHTML = pieOpcion(opciones[i], i);
+    });
+    document.querySelectorAll('[data-vivo-opcion]').forEach((el) => { el.innerHTML = textoVivoPaso(Number(el.dataset.vivoOpcion)); });
+    mostrarBusDelPlan();
+  }, CADA_MS_PLAN);
+}
+
+// En el paso a paso, debajo del primer ómnibus
+function textoVivoPaso(i) {
+  const v = enVivo.get(i);
+  if (!v) return '';
+  return v.alcanzable
+    ? `<span class="etiqueta-vivo"><i></i>en vivo</span> llega en ${v.llegaEnMin === 0 ? 'menos de 1' : v.llegaEnMin} min${v.coche ? ` (coche ${v.coche})` : ''}`
+    : `<span class="etiqueta-vivo"><i></i>en vivo</span> el que viene pasa en ${v.llegaEnMin} min: no llegás`;
+}
+
+// En el mapa: el ómnibus que viene a buscarte en la opción que se ve (gris si no llegás)
+function mostrarBusDelPlan() {
+  const i = opciones.indexOf(dibujado);
+  const v = enVivo.get(i);
+  ponerBuses('plan', v ? [{ ...v, gris: !v.alcanzable }] : []);
+}
+
 // ---------- Paso a paso ----------
 function abrirPasoAPaso(i) {
   const o = opciones[i];
   const filas = [];
   filas.push(paso('inicio', `<b>Salí de ${esc(desde.nombre)}</b>`, hora(Math.max(0, o.salirEnMin))));
+  const primerOmnibus = o.tramos.find((t) => t.tipo === 'omnibus');
   for (const t of o.tramos) {
     if (t.tipo === 'caminata') {
       if (t.minutos <= 0 && t.metros < 30) continue;
@@ -269,6 +331,7 @@ function abrirPasoAPaso(i) {
     } else {
       filas.push(paso('omnibus', `${chapa(t)} <b>→ ${esc(t.destino || 'su destino')}</b>` +
         `<small>Tomalo en ${esc(t.subida)} a las <b>${hora(t.salidaMin)}</b></small>` +
+        (t === primerOmnibus ? `<small class="vivo-paso" data-vivo-opcion="${i}">${textoVivoPaso(i)}</small>` : '') +
         `<small>${t.paradas} ${t.paradas === 1 ? 'parada' : 'paradas'} · bajate en ${esc(t.bajada)} ≈ ${hora(t.llegadaMin)}</small>` +
         (t.suburbana ? '<small>Suburbana: según el horario del Ministerio</small>' : ''), '', t.color));
     }
@@ -362,6 +425,7 @@ function dibujar(o, encuadrar = false) {
   dibujado = o;
   const fuente = mapa.getSource('viaje');
   if (fuente) fuente.setData(geojsonDe(o));
+  mostrarBusDelPlan();
   if (!o || !encuadrar) return;
   const todos = o.tramos.flatMap((t) => t.puntos);
   if (!todos.length) return;

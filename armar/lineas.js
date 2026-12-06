@@ -1,6 +1,6 @@
 // Armá tu viaje (local), etapa 3: la pestaña «Líneas» como en la app: buscador por número o a dónde va, las 10 más
 // frecuentes y la línea entera en el mapa (sus sentidos y sus paradas).
-import { mapa, mostrarEnPanel, alCargarEstilo, esc, elegirEnMapa } from './armar.js';
+import { mapa, mostrarEnPanel, alCargarEstilo, esc, elegirEnMapa, ponerBuses, cadaTanto } from './armar.js';
 import { pedir, cuandoEsteListo, estadoMotor, chapa, oscurecer, margenesMapa } from './viaje.js';
 
 const $ = (s) => document.querySelector(s);
@@ -49,6 +49,7 @@ document.querySelector('.pestana[data-pestana="lineas"]').addEventListener('clic
 // ---------- La línea entera ----------
 let lineaAbierta = null;
 let sentidoElegido = -1; // -1 = todos
+let repintando = false;
 
 async function abrirLinea(nombre) {
   let datos;
@@ -61,6 +62,37 @@ async function abrirLinea(nombre) {
   lineaAbierta = datos;
   sentidoElegido = -1;
   pintarLinea(true);
+  empezarEnVivoLinea(nombre);
+}
+
+// ---------- En vivo: los ómnibus de la línea, cada 10 s (como la app) ----------
+let pararLinea = null;
+let busesDeLaLinea = [];
+function empezarEnVivoLinea(nombre) {
+  if (pararLinea) pararLinea();
+  busesDeLaLinea = [];
+  let detenido = false;
+  const detener = cadaTanto(async () => {
+    const lista = await pedir('enVivoLinea', { linea: nombre });
+    if (detenido) return;
+    busesDeLaLinea = lista;
+    mostrarBusesDeLinea();
+  }, 10000);
+  pararLinea = () => { detenido = true; detener(); busesDeLaLinea = []; ponerBuses('linea', []); };
+}
+// Con un sentido elegido, solo los que van para ese lado
+function mostrarBusesDeLinea() {
+  const l = lineaAbierta;
+  if (!l) { ponerBuses('linea', []); return; }
+  const destino = sentidoElegido === -1 ? null : l.sentidos[sentidoElegido].destino;
+  const lista = destino ? busesDeLaLinea.filter((b) => b.destino === destino) : busesDeLaLinea;
+  ponerBuses('linea', lista);
+  const cuantos = $('#cuantosEnVivo');
+  if (cuantos) {
+    cuantos.innerHTML = lista.length
+      ? `<span class="etiqueta-vivo"><i></i>en vivo</span> ${lista.length} ${lista.length === 1 ? 'ómnibus andando' : 'ómnibus andando'}${destino ? ' para este lado' : ''}`
+      : '';
+  }
 }
 
 function pintarLinea(encuadrar) {
@@ -77,14 +109,22 @@ function pintarLinea(encuadrar) {
   const paradas = recorrido.paradas.map((p) =>
     `<li><button class="fila-parada-linea" data-id="${p.id}" data-lon="${p.lon}" data-lat="${p.lat}">` +
     `<span class="bolita" style="border-color:${l.color}"></span>${esc(p.nombre)}</button></li>`).join('');
+  repintando = true;
   mostrarEnPanel(
     `<div class="encabezado-linea">${chapa(l)}<b>${l.suburbana ? 'Línea suburbana' : 'Línea'} ${esc(l.linea)}</b></div>` +
     pildoras +
+    '<p class="cuantos-en-vivo" id="cuantosEnVivo"></p>' +
     `<h3 class="titulo-opciones">Paradas → ${esc(sentido.destino)}</h3>` +
     `<ol class="paradas-linea" style="--color-linea:${l.color}">${paradas}</ol>` +
     `<p class="pie-tarjeta">${l.suburbana ? 'Recorrido según las paradas del Ministerio de Transporte.' : 'Recorrido de la Intendencia de Montevideo.'}</p>`,
-    () => { lineaAbierta = null; dibujarLinea(); elegirEnMapa(null); },
+    () => {
+      // Volver a pintar la MISMA línea (otro sentido) no es cerrarla
+      if (repintando) return;
+      lineaAbierta = null; dibujarLinea(); elegirEnMapa(null);
+      if (pararLinea) { pararLinea(); pararLinea = null; }
+    },
   );
+  repintando = false;
   const cuerpo = $('#cuerpo-panel');
   cuerpo.querySelectorAll('.pildora-sentido').forEach((b) => b.onclick = () => {
     sentidoElegido = Number(b.dataset.s);
@@ -95,6 +135,7 @@ function pintarLinea(encuadrar) {
     mapa.flyTo({ center: [Number(b.dataset.lon), Number(b.dataset.lat)], zoom: Math.max(mapa.getZoom(), 16) });
   });
   dibujarLinea(encuadrar);
+  mostrarBusesDeLinea();
 }
 
 // ---------- En el mapa ----------

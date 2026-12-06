@@ -291,21 +291,98 @@ function htmlTarjeta(id) {
     const { anio, mes, dia, minutoDelDia } = ahoraEnMontevideo();
     const aviso = motor.avisoDelDia(anio, mes, dia);
     const filas = motor.proximos(id, anio, mes, dia, minutoDelDia);
+    const vivo = enVivoParada.id === id ? enVivoParada.porGrupo : new Map();
     cuerpo = (aviso ? `<p class="aviso-dia">${esc(aviso)}</p>` : '') +
-      (filas.length ? filas.map((f) => {
+      // Lo que pasa pronto primero, con el dato en vivo si lo hay (como la app)
+      (filas.length ? [...filas].map((f) => ({ f, m: vivo.get(`${f.linea}|${f.destino}`)?.minutos ?? f.minutos }))
+        .sort((a, b) => a.m - b.m).map(({ f }) => f).map((f) => {
         const otras = f.horas.slice(1).join(' · ');
+        // En vivo (etapa 4): si hay un ómnibus de esta línea y destino en camino, manda su dato (como la app)
+        const v = vivo.get(`${f.linea}|${f.destino}`);
+        const minutos = v
+          ? `<b class="minutos en-vivo">${v.minutos === 0 ? 'llegando' : `${v.minutos} min`}</b> <span class="etiqueta-vivo"><i></i>en vivo</span>`
+          : `<b class="minutos">${f.minutos === 0 ? 'ahora' : `${f.minutos} min`}</b>${otras ? ` <small>· ${esc(otras)}</small>` : ''}`;
         return `<div class="fila-proximo">${chapa(f.linea, f.empresa)}<div class="datos">` +
-          `<div><b class="minutos">${f.minutos === 0 ? 'ahora' : `${f.minutos} min`}</b>${otras ? ` <small>· ${esc(otras)}</small>` : ''}</div>` +
+          `<div>${minutos}</div>` +
           `<small>${esc(f.destino)}</small>` +
           (f.suburbana ? '<small class="sub">según horario del Ministerio</small>' : '') +
           '</div></div>';
       }).join('') : '<p class="provisorio">No hay ómnibus en las próximas 2 horas</p>') +
-      '<p class="pie-tarjeta">Horarios teóricos de la Intendencia</p>';
+      `<p class="pie-tarjeta">Horarios teóricos de la Intendencia${vivo.size ? '; «en vivo»: dónde está el ómnibus ahora' : ''}</p>`;
   }
   const p = paradasPorId.get(id);
   // «¿Cómo llego acá?» lo atiende viaje.js (pone esta parada en «Hasta» y busca)
   const irAca = p ? `<button class="ir-aca" data-lon="${p.coords[0]}" data-lat="${p.coords[1]}" data-nombre="${esc(nombreDeParada(id))}">¿Cómo llego acá?</button>` : '';
   return `<h2 class="titulo-parada">${esc(nombreDeParada(id))}</h2><div class="numero-parada">Parada Nº ${esc(id)}</div>${irAca}${cuerpo}`;
+}
+
+// ---------- En vivo (etapa 4) ----------
+// Lo último que llegó para la parada abierta: «línea|destino» → {minutos, coche…}
+let enVivoParada = { id: null, porGrupo: new Map() };
+function ponerEnVivoParada(id, lista) {
+  if (id !== paradaAbierta) return;
+  enVivoParada = { id, porGrupo: new Map(lista.map((l) => [`${l.linea}|${l.destino}`, l])) };
+  refrescarTarjeta();
+}
+
+// Ómnibus en vivo en el mapa: cada parte de la página (parada, línea, viaje) pone los suyos y se ven todos juntos
+const busesPorDueno = new Map();
+function geojsonBuses() {
+  const vistos = new Set();
+  const features = [];
+  for (const lista of busesPorDueno.values()) {
+    for (const b of lista) {
+      const clave = `${b.linea}|${b.coche ?? `${b.lon},${b.lat}`}`;
+      if (vistos.has(clave)) continue;
+      vistos.add(clave);
+      features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [b.lon, b.lat] },
+        properties: { linea: b.linea, color: b.color, colorTexto: b.colorTexto, gris: !!b.gris } });
+    }
+  }
+  return { type: 'FeatureCollection', features };
+}
+function ponerBuses(dueno, lista) {
+  if (lista && lista.length) busesPorDueno.set(dueno, lista); else busesPorDueno.delete(dueno);
+  const fuente = mapa.getSource('buses');
+  if (!fuente) return;
+  fuente.setData(geojsonBuses());
+  // Siempre arriba de todo (las capas del viaje y de la línea se agregan después)
+  if (mapa.getLayer('buses-fondo')) { mapa.moveLayer('buses-fondo'); mapa.moveLayer('buses-numero'); }
+}
+alCargarEstilo(() => {
+  if (mapa.getSource('buses')) return;
+  mapa.addSource('buses', { type: 'geojson', data: geojsonBuses() });
+  // Una pastilla del color de la empresa con el número de la línea, arriba de todo
+  mapa.addLayer({
+    id: 'buses-fondo', type: 'circle', source: 'buses',
+    paint: {
+      'circle-color': ['case', ['get', 'gris'], '#9E9E9E', ['get', 'color']],
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 7, 16, 13],
+      'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2,
+    },
+  });
+  mapa.addLayer({
+    id: 'buses-numero', type: 'symbol', source: 'buses',
+    layout: {
+      'text-field': ['get', 'linea'], 'text-font': ['Noto Sans Bold'],
+      'text-size': ['interpolate', ['linear'], ['zoom'], 11, 8, 16, 11],
+      'text-allow-overlap': true, 'text-ignore-placement': true,
+    },
+    paint: { 'text-color': ['case', ['get', 'gris'], '#ffffff', ['get', 'colorTexto']] },
+  });
+});
+
+// Repite [fn] cada [ms] mientras la pestaña está a la vista; devuelve con qué pararlo
+function cadaTanto(fn, ms) {
+  let parado = false;
+  let temporizador = null;
+  const vuelta = async () => {
+    if (parado) return;
+    if (!document.hidden) { try { await fn(); } catch (e) { console.warn(e); } }
+    if (!parado) temporizador = setTimeout(vuelta, ms);
+  };
+  vuelta();
+  return () => { parado = true; clearTimeout(temporizador); };
 }
 
 function refrescarTarjeta() {
@@ -316,8 +393,13 @@ function refrescarTarjeta() {
 
 function abrirParada(id) {
   paradaAbierta = id;
+  if (enVivoParada.id !== id) enVivoParada = { id, porGrupo: new Map() };
+  document.dispatchEvent(new CustomEvent('parada-abierta', { detail: id }));
   elegirEnMapa(id);
-  mostrarEnPanel(htmlTarjeta(id), () => { paradaAbierta = null; elegirEnMapa(null); });
+  mostrarEnPanel(htmlTarjeta(id), () => {
+    paradaAbierta = null; elegirEnMapa(null);
+    document.dispatchEvent(new CustomEvent('parada-abierta', { detail: null }));
+  });
   $('#cuerpo-panel').dataset.parada = String(id);
   // en el celular la hoja queda a la mitad
   $('#panel').classList.remove('entera');
@@ -353,5 +435,5 @@ cargarHorarios();
 
 export {
   mapa, mostrarEnPanel, volverDelPanel, alCargarEstilo, avisar, esc, ahoraEnMontevideo, obtenerUbicacion,
-  nombreDeParada, paradasPorId, abrirParada, elegirEnMapa,
+  nombreDeParada, paradasPorId, abrirParada, elegirEnMapa, ponerEnVivoParada, ponerBuses, cadaTanto,
 };

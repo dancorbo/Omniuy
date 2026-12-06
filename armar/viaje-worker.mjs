@@ -7,6 +7,17 @@ const ARCHIVOS = [
   'lugares-overture.json',
 ];
 const URL_IDE = 'https://direcciones.ide.uy/api/v1/geocode/direcUnica';
+// Ómnibus en vivo: nuestro servidor (el mismo de la app). Probando en la compu, el servidor de prueba lo pasa por /api
+const EN_LA_COMPU = ['localhost', '127.0.0.1'].includes(self.location.hostname);
+const URL_EN_VIVO = EN_LA_COMPU ? '/api/buses' : 'https://api.tearrimo.app/api/buses';
+
+// Los ómnibus en vivo de esas líneas (el servidor acepta hasta 100 por pedido), como texto JSON
+async function busesDe(lineas) {
+  if (!lineas.length) return '[]';
+  const r = await fetch(`${URL_EN_VIVO}?lines=${lineas.slice(0, 100).map(encodeURIComponent).join(',')}`);
+  if (!r.ok) throw new Error(`en vivo: HTTP ${r.status}`);
+  return r.text();
+}
 
 let motor = null;
 const cola = [];
@@ -45,6 +56,14 @@ async function atender({ id, tipo, ...d }) {
       valor = JSON.parse(motor.lineas(d.texto || ''));
     } else if (tipo === 'linea') {
       valor = JSON.parse(motor.linea(d.linea));
+    } else if (tipo === 'enVivoParada') {
+      const lineas = JSON.parse(motor.lineasDeParada(d.idParada));
+      valor = JSON.parse(motor.enVivoDeParada(d.idParada, await busesDe(lineas), d.anio, d.mes, d.dia, d.minutoDelDia));
+    } else if (tipo === 'enVivoLinea') {
+      valor = JSON.parse(motor.busesDeLinea(d.linea, await busesDe([d.linea])));
+    } else if (tipo === 'enVivoPlan') {
+      const lineas = JSON.parse(motor.lineasDelPlan());
+      valor = lineas.length ? JSON.parse(motor.enVivoDelPlan(await busesDe(lineas), d.anio, d.mes, d.dia, d.minutoDelDia)) : [];
     } else {
       throw new Error(`No sé hacer «${tipo}»`);
     }

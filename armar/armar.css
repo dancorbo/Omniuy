@@ -187,3 +187,16 @@ button { font-family: inherit; }
 .fila-parada-linea { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; font-size: 13.5px; color: inherit; background: transparent; border: 0; padding: 7px 2px; cursor: pointer; }
 .fila-parada-linea:hover { color: var(--verde-oscuro); }
 .bolita { width: 14px; height: 14px; border-radius: 50%; background: var(--panel); border: 3px solid; flex: none; margin-left: 5px; }
+
+/* ---------- En vivo ---------- */
+.minutos.en-vivo { color: var(--verde-oscuro); }
+:root[data-tema="oscuro"] .minutos.en-vivo { color: var(--verde); }
+@media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .minutos.en-vivo { color: var(--verde); } }
+.etiqueta-vivo { margin-left: 4px; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--suave); }
+.etiqueta-vivo i { width: 7px; height: 7px; border-radius: 50%; background: #2FBF71; animation: titilar 1.4s ease-in-out infinite; }
+@keyframes titilar { 50% { opacity: .25; } }
+.no-llegas { color: #C62828; font-weight: 700; }
+.vivo-paso { margin-top: 2px; }
+.cuantos-en-vivo { margin: 0 0 8px; font-size: 13px; color: var(--suave); }
+.cuantos-en-vivo:empty { display: none; }
+.vivo-paso .etiqueta-vivo { margin-left: 0; }
