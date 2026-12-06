@@ -15,12 +15,19 @@ let alVolverPanel = null;
 document.querySelectorAll('.pestana').forEach((p) => p.onclick = () => {
   document.querySelectorAll('.pestana').forEach((x) => x.classList.toggle('activa', x === p));
   pestanaActual = p.dataset.pestana === 'viaje' ? 'vista-viaje' : 'vista-lineas';
+  const anterior = alVolverPanel;
   alVolverPanel = null;
+  $('#vista-extra').innerHTML = '';
+  if (anterior) anterior();
   mostrarVista(pestanaActual);
 });
 
 // Muestra `html` en el panel con una flecha para volver; `alVolver` se llama al volver.
 function mostrarEnPanel(html, alVolver) {
+  // Lo que estaba en el panel se va: que limpie lo suyo (por ejemplo, la línea dibujada en el mapa)
+  const anterior = alVolverPanel;
+  alVolverPanel = null;
+  if (anterior) anterior();
   alVolverPanel = alVolver || null;
   const extra = $('#vista-extra');
   extra.innerHTML = `<button class="volver" id="volver-panel" aria-label="Volver">←</button><div id="cuerpo-panel">${html}</div>`;
@@ -346,5 +353,5 @@ cargarHorarios();
 
 export {
   mapa, mostrarEnPanel, volverDelPanel, alCargarEstilo, avisar, esc, ahoraEnMontevideo, obtenerUbicacion,
-  nombreDeParada, paradasPorId,
+  nombreDeParada, paradasPorId, abrirParada, elegirEnMapa,
 };

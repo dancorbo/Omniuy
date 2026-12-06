@@ -169,3 +169,21 @@ button { font-family: inherit; }
 .globo-ir .maplibregl-popup-tip { display: none; }
 .globo-boton { margin: 0; }
 .texto-paso .metros { color: var(--suave); font-size: 13px; }
+
+/* ---------- Líneas ---------- */
+.campo-lineas { margin-bottom: 10px; }
+.campo-lineas .lupa { margin: 0 8px 0 14px; color: var(--suave); }
+.lista-lineas { list-style: none; margin: 0; padding: 0; }
+.fila-linea { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; font-size: 14px; color: inherit; background: transparent; border: 0; border-bottom: 1px solid var(--linea); padding: 10px 4px; cursor: pointer; }
+.fila-linea:hover { background: color-mix(in srgb, var(--verde) 8%, transparent); }
+.fila-linea span:last-child { flex: 1; min-width: 0; color: var(--suave); line-height: 1.35; }
+.fila-linea small { display: block; font-size: 12px; }
+.encabezado-linea { display: flex; align-items: center; gap: 10px; margin: 2px 0 10px; font-size: 17px; }
+.sentidos { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.pildora-sentido { border: 1px solid var(--linea); background: var(--panel); color: var(--texto); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.pildora-sentido.elegida { background: var(--verde); border-color: var(--verde); color: #08130c; }
+.paradas-linea { list-style: none; margin: 0; padding: 0; position: relative; }
+.paradas-linea::before { content: ""; position: absolute; left: 10px; top: 14px; bottom: 14px; border-left: 4px solid var(--color-linea); }
+.fila-parada-linea { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; font-size: 13.5px; color: inherit; background: transparent; border: 0; padding: 7px 2px; cursor: pointer; }
+.fila-parada-linea:hover { color: var(--verde-oscuro); }
+.bolita { width: 14px; height: 14px; border-radius: 50%; background: var(--panel); border: 3px solid; flex: none; margin-left: 5px; }

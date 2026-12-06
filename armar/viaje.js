@@ -432,3 +432,7 @@ if (destinoCompartido) {
   ponerLugar('hasta', { nombre: datosDeLaDireccion.get('dn') || 'Destino', lngLat: destinoCompartido });
   buscarViaje();
 }
+
+function estadoMotor() { return motorListo ? 'listo' : motorFallo ? 'error' : 'cargando'; }
+
+export { pedir, cuandoEsteListo, estadoMotor, chapa, oscurecer, margenesMapa, irA };

@@ -41,6 +41,10 @@ async function atender({ id, tipo, ...d }) {
       }
     } else if (tipo === 'planificar') {
       valor = JSON.parse(motor.planificar(d.oLat, d.oLon, d.dLat, d.dLon, d.anio, d.mes, d.dia, d.minutoDelDia, d.prioridad ?? 0));
+    } else if (tipo === 'lineas') {
+      valor = JSON.parse(motor.lineas(d.texto || ''));
+    } else if (tipo === 'linea') {
+      valor = JSON.parse(motor.linea(d.linea));
     } else {
       throw new Error(`No sé hacer «${tipo}»`);
     }
