@@ -200,3 +200,8 @@ button { font-family: inherit; }
 .cuantos-en-vivo { margin: 0 0 8px; font-size: 13px; color: var(--suave); }
 .cuantos-en-vivo:empty { display: none; }
 .vivo-paso .etiqueta-vivo { margin-left: 0; }
+.fila-proximo[data-ver-linea] { cursor: pointer; }
+.fila-proximo[data-ver-linea]:hover { background: color-mix(in srgb, var(--verde) 7%, transparent); }
+.prioridades { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+#compartirViaje { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; }
+.prioridades .pildora-sentido { font-size: 12.5px; padding: 5px 10px; }

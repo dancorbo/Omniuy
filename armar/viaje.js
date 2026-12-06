@@ -7,45 +7,7 @@ import {
 const $ = (s) => document.querySelector(s);
 const MI_UBICACION = 'Mi ubicación';
 
-// ---------- El motor, por detrás ----------
-const trabajador = new Worker(new URL('./viaje-worker.mjs', import.meta.url), { type: 'module' });
-let motorListo = false;
-let motorFallo = false;
-const esperando = new Map();
-let proximoId = 1;
-const alEstarListo = [];
-
-trabajador.onmessage = (e) => {
-  const m = e.data;
-  if ('listo' in m) {
-    motorListo = m.listo;
-    motorFallo = !m.listo;
-    if (!m.listo) console.error('No se pudo cargar el planificador', m.error);
-    alEstarListo.splice(0).forEach((fn) => fn());
-    return;
-  }
-  const p = esperando.get(m.id);
-  if (!p) return;
-  esperando.delete(m.id);
-  if (m.ok) p.resolver(m.valor);
-  else p.rechazar(new Error(m.error));
-};
-trabajador.onerror = (e) => {
-  console.error('El planificador se cerró', e);
-  motorFallo = true;
-  alEstarListo.splice(0).forEach((fn) => fn());
-};
-
-function pedir(tipo, datos) {
-  return new Promise((resolver, rechazar) => {
-    const id = proximoId++;
-    esperando.set(id, { resolver, rechazar });
-    trabajador.postMessage({ id, tipo, ...datos });
-  });
-}
-function cuandoEsteListo() {
-  return new Promise((r) => (motorListo || motorFallo ? r() : alEstarListo.push(r)));
-}
+import { pedir, cuandoEsteListo, estadoMotor } from './trabajador.js';
 
 // ---------- Lo elegido en Desde y Hasta ----------
 // { nombre, lngLat } (lngLat null = tu ubicación, se pide al buscar)
@@ -85,11 +47,11 @@ async function buscarSugerencias(campo) {
   const miPedido = ++pedidoSugerencias;
   const fijas = campo === campoDesde ? [{ titulo: MI_UBICACION, detalle: '', tipo: 'ubicacion' }] : [];
   if (texto.length < 2) { mostrarSugerencias(fijas); return; }
-  if (!motorListo) {
+  if (estadoMotor() === 'cargando') {
     mostrarSugerencias([{ titulo: 'Cargando el buscador…', detalle: 'Unos segundos, la primera vez', tipo: 'espera' }]);
     await cuandoEsteListo();
     if (miPedido !== pedidoSugerencias) return;
-    if (motorFallo) { mostrarSugerencias([]); avisar('No se pudo cargar el buscador. Probá recargar la página.'); return; }
+    if (estadoMotor() === 'error') { mostrarSugerencias([]); avisar('No se pudo cargar el buscador. Probá recargar la página.'); return; }
   }
   try {
     const encontrados = await pedir('buscar', { texto });
@@ -167,6 +129,9 @@ $('#formViaje').onsubmit = (e) => { e.preventDefault(); buscarViaje(); };
 // ---------- Buscar el viaje ----------
 const resultado = $('#resultadoViaje');
 let opciones = [];
+// Píldora de prioridades, como la app: 0 más rápido, 1 menos caminata, 2 menos trasbordos
+let prioridad = 0;
+const PRIORIDADES = ['Más rápido', 'Menos caminata', 'Menos trasbordos'];
 let horaDeBusqueda = null; // minutoDelDia de cuando se buscó (las horas se cuentan desde ahí)
 
 function mensaje(html) { resultado.innerHTML = `<p class="provisorio">${html}</p>`; }
@@ -182,17 +147,17 @@ async function buscarViaje() {
     origen = await obtenerUbicacion();
     if (!origen) { mensaje('Sin tu ubicación no puedo saber desde dónde salís: escribilo en «Desde».'); return; }
   }
-  if (!motorListo) {
+  if (estadoMotor() === 'cargando') {
     mensaje('Cargando el planificador… (unos segundos, la primera vez)');
     await cuandoEsteListo();
-    if (motorFallo) { mensaje('No se pudo cargar el planificador. Probá recargar la página.'); return; }
+    if (estadoMotor() === 'error') { mensaje('No se pudo cargar el planificador. Probá recargar la página.'); return; }
   }
   mensaje('Buscando las mejores opciones…');
   const ahora = ahoraEnMontevideo();
   horaDeBusqueda = ahora.minutoDelDia;
   try {
     opciones = await pedir('planificar', {
-      oLat: origen[1], oLon: origen[0], dLat: hasta.lngLat[1], dLon: hasta.lngLat[0], ...ahora, prioridad: 0,
+      oLat: origen[1], oLon: origen[0], dLat: hasta.lngLat[1], dLon: hasta.lngLat[0], ...ahora, prioridad,
     });
   } catch (e) {
     console.error(e);
@@ -229,7 +194,9 @@ function mostrarOpciones() {
     mensaje('No encontré cómo llegar saliendo ahora (puede que a esta hora no haya ómnibus cerca). Probá con otro punto de partida.');
     return;
   }
-  resultado.innerHTML = '<h3 class="titulo-opciones">Opciones · saliendo ahora</h3>' + opciones.map((o, i) => {
+  resultado.innerHTML = '<div class="prioridades">' +
+    PRIORIDADES.map((p, i) => `<button class="pildora-sentido${i === prioridad ? ' elegida' : ''}" data-prioridad="${i}">${p}</button>`).join('') +
+    '</div><h3 class="titulo-opciones">Opciones · saliendo ahora</h3>' + opciones.map((o, i) => {
     const pasos = o.tramos.map((t) => t.tipo === 'omnibus'
       ? (t.sinBajarse ? `<span class="sigue" title="Sigue el mismo ómnibus">=</span>${chapa(t)}` : chapa(t))
       : `<span class="a-pie"><svg class="ic"><use href="#i-caminar"/></svg>${t.minutos}</span>`)
@@ -243,6 +210,10 @@ function mostrarOpciones() {
       `<div class="opcion-pie" data-pie="${i}">${pieOpcion(o, i)}</div>` +
       '</button>';
   }).join('') + '<p class="pie-tarjeta">Según los horarios de la Intendencia y del Ministerio de Transporte.</p>';
+  resultado.querySelectorAll('[data-prioridad]').forEach((b) => b.onclick = () => {
+    prioridad = Number(b.dataset.prioridad);
+    buscarViaje();
+  });
   resultado.querySelectorAll('.opcion').forEach((b) => {
     b.onclick = () => abrirPasoAPaso(Number(b.dataset.i));
     b.onmouseenter = () => dibujar(opciones[Number(b.dataset.i)]);
@@ -341,10 +312,29 @@ function abrirPasoAPaso(i) {
     `<div class="encabezado-paso"><b class="duracion">${duracion(o.llegadaMin - Math.max(0, o.salirEnMin))}</b>` +
     `<span class="horas">${salirTexto(o)} · llegás ≈ ${hora(o.llegadaMin)}</span></div>` +
     `<ol class="pasos">${filas.join('')}</ol>` +
+    '<button class="ir-aca" id="compartirViaje"><svg class="ic"><use href="#i-compartir"/></svg> Compartir este viaje</button>' +
     '<p class="pie-tarjeta">Horarios teóricos. En la app, el viaje en curso te avisa cuándo bajarte.</p>',
     () => dibujar(opciones[0], true),
   );
   dibujar(o, true);
+  $('#compartirViaje').onclick = compartir;
+}
+
+// El mismo enlace que arma la app (https://www.tearrimo.app/viaje?o=lat,lon&on=…&d=…&dn=…): abre la app si la
+// tienen, y si no esta página con el viaje
+async function compartir() {
+  const coords = ([lon, lat]) => `${lat.toFixed(5)},${lon.toFixed(5)}`;
+  const datos = new URLSearchParams({ o: coords(origenUsado), on: desde.nombre === MI_UBICACION ? 'Punto de partida' : desde.nombre,
+    d: coords(hasta.lngLat), dn: hasta.nombre });
+  const enlace = `https://www.tearrimo.app/viaje?${datos}`;
+  const texto = `Cómo llegar a ${hasta.nombre} en ómnibus`;
+  try {
+    if (navigator.share) { await navigator.share({ title: texto, url: enlace }); return; }
+    await navigator.clipboard.writeText(enlace);
+    avisar('Enlace copiado: pegalo donde quieras.');
+  } catch (e) {
+    if (e && e.name !== 'AbortError') avisar('No se pudo compartir.');
+  }
 }
 
 function paso(tipo, html, horaTexto = '', color = '') {
@@ -496,7 +486,5 @@ if (destinoCompartido) {
   ponerLugar('hasta', { nombre: datosDeLaDireccion.get('dn') || 'Destino', lngLat: destinoCompartido });
   buscarViaje();
 }
-
-function estadoMotor() { return motorListo ? 'listo' : motorFallo ? 'error' : 'cargando'; }
 
 export { pedir, cuandoEsteListo, estadoMotor, chapa, oscurecer, margenesMapa, irA };

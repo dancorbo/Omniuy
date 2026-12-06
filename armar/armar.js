@@ -1,4 +1,6 @@
 // Armá tu viaje (local): la página con el mapa de la app y el panel.
+import { pedir, cuandoEsteListo, estadoMotor } from './trabajador.js';
+
 // Para la tarea siguiente expone: `mapa`, `mostrarEnPanel(html, alVolver)`, `volverDelPanel()` y #contenido-panel.
 
 const $ = (s) => document.querySelector(s);
@@ -165,40 +167,32 @@ function avisar(texto) {
 }
 
 // ---------- Horarios: el motor compilado corre en el navegador ----------
-const MSG_CARGANDO = 'Cargando horarios…';
+const MSG_CARGANDO = 'Cargando horarios… (unos segundos, la primera vez)';
 const MSG_ERROR = 'No se pudieron cargar los horarios. Probá recargar la página.';
 const URL_PARADAS = new URL('motor/datos/paradas.geojson', location.href).href;
 
-let motor = null;
-let estadoMotor = 'cargando'; // 'cargando' | 'listo' | 'error'
+// Lo último que calculó el motor para la parada abierta: {id, aviso, filas} (null = todavía nada)
+let proximos = null;
 const paradasPorId = new Map();
 let paradaAbierta = null; // id de la parada cuya tarjeta está en el panel
 let paradaElegida = null; // id resaltada en el mapa
 
 
-async function cargarHorarios() {
+// Las paradas: una sola bajada, para el mapa y para los nombres (los horarios los calcula el motor por detrás)
+let datosParadas = null;
+async function cargarParadas() {
   try {
-    const { Motor } = await import('./motor/motor.mjs');
-    const pedir = async (ruta) => {
-      const r = await fetch(`motor/datos/${ruta}`);
-      if (!r.ok) throw new Error(`${ruta}: HTTP ${r.status}`);
-      return r;
-    };
-    const [horarios, recorridos, empresas, paradas] = await Promise.all([
-      pedir('horarios.bin').then(async (r) => new Int8Array(await r.arrayBuffer())),
-      pedir('recorridos.json').then((r) => r.text()),
-      pedir('empresas.json').then((r) => r.text()),
-      pedir('paradas.geojson').then((r) => r.json()),
-    ]);
-    for (const f of paradas.features) {
+    const r = await fetch(URL_PARADAS);
+    if (!r.ok) throw new Error(`paradas: HTTP ${r.status}`);
+    datosParadas = await r.json();
+    for (const f of datosParadas.features) {
       const p = f.properties;
       paradasPorId.set(Number(p.id), { calle: p.calle || '', esquina: p.esquina || '', coords: f.geometry.coordinates });
     }
-    motor = new Motor(horarios, recorridos, empresas);
-    estadoMotor = 'listo';
+    const fuente = mapa.getSource('paradas');
+    if (fuente) fuente.setData(datosParadas);
   } catch (e) {
-    console.error('No se pudieron cargar los horarios', e);
-    estadoMotor = 'error';
+    console.error('No se pudieron cargar las paradas', e);
   }
   if (paradaAbierta !== null) refrescarTarjeta();
   abrirDesdeHash();
@@ -216,7 +210,7 @@ function ahoraEnMontevideo() {
 
 // ---------- Paradas en el mapa ----------
 function agregarParadas() {
-  mapa.addSource('paradas', { type: 'geojson', data: URL_PARADAS });
+  mapa.addSource('paradas', { type: 'geojson', data: datosParadas ?? { type: 'FeatureCollection', features: [] } });
   mapa.addLayer({
     id: 'paradas', type: 'circle', source: 'paradas', minzoom: 14,
     paint: {
@@ -244,6 +238,14 @@ function elegirEnMapa(id) {
 
 mapa.on('click', (e) => {
   const { x, y } = e.point;
+  // Un ómnibus en vivo: su línea entera (lo atiende lineas.js)
+  const bus = mapa.getLayer('buses-fondo')
+    ? mapa.queryRenderedFeatures([[x - 10, y - 10], [x + 10, y + 10]], { layers: ['buses-fondo'] })
+    : [];
+  if (bus.length) {
+    document.dispatchEvent(new CustomEvent('ver-linea', { detail: bus[0].properties.linea }));
+    return;
+  }
   const hit = mapa.getLayer('paradas')
     ? mapa.queryRenderedFeatures([[x - 14, y - 14], [x + 14, y + 14]], { layers: ['paradas'] })
     : [];
@@ -283,14 +285,12 @@ function nombreDeParada(id) {
 
 function htmlTarjeta(id) {
   let cuerpo;
-  if (estadoMotor === 'cargando') {
-    cuerpo = `<p class="provisorio">${MSG_CARGANDO}</p>`;
-  } else if (estadoMotor === 'error') {
+  if (estadoMotor() === 'error') {
     cuerpo = `<p class="provisorio">${MSG_ERROR}</p>`;
+  } else if (!proximos || proximos.id !== id) {
+    cuerpo = `<p class="provisorio">${MSG_CARGANDO}</p>`;
   } else {
-    const { anio, mes, dia, minutoDelDia } = ahoraEnMontevideo();
-    const aviso = motor.avisoDelDia(anio, mes, dia);
-    const filas = motor.proximos(id, anio, mes, dia, minutoDelDia);
+    const { aviso, filas } = proximos;
     const vivo = enVivoParada.id === id ? enVivoParada.porGrupo : new Map();
     cuerpo = (aviso ? `<p class="aviso-dia">${esc(aviso)}</p>` : '') +
       // Lo que pasa pronto primero, con el dato en vivo si lo hay (como la app)
@@ -302,7 +302,7 @@ function htmlTarjeta(id) {
         const minutos = v
           ? `<b class="minutos en-vivo">${v.minutos === 0 ? 'llegando' : `${v.minutos} min`}</b> <span class="etiqueta-vivo"><i></i>en vivo</span>`
           : `<b class="minutos">${f.minutos === 0 ? 'ahora' : `${f.minutos} min`}</b>${otras ? ` <small>· ${esc(otras)}</small>` : ''}`;
-        return `<div class="fila-proximo">${chapa(f.linea, f.empresa)}<div class="datos">` +
+        return `<div class="fila-proximo" data-ver-linea="${esc(f.linea)}" title="Ver la línea ${esc(f.linea)} entera">${chapa(f.linea, f.empresa)}<div class="datos">` +
           `<div>${minutos}</div>` +
           `<small>${esc(f.destino)}</small>` +
           (f.suburbana ? '<small class="sub">según horario del Ministerio</small>' : '') +
@@ -322,7 +322,7 @@ let enVivoParada = { id: null, porGrupo: new Map() };
 function ponerEnVivoParada(id, lista) {
   if (id !== paradaAbierta) return;
   enVivoParada = { id, porGrupo: new Map(lista.map((l) => [`${l.linea}|${l.destino}`, l])) };
-  refrescarTarjeta();
+  pintarTarjeta();
 }
 
 // Ómnibus en vivo en el mapa: cada parte de la página (parada, línea, viaje) pone los suyos y se ven todos juntos
@@ -385,22 +385,49 @@ function cadaTanto(fn, ms) {
   return () => { parado = true; clearTimeout(temporizador); };
 }
 
-function refrescarTarjeta() {
+// Tocar una línea de la tarjeta: su recorrido entero (lo atiende lineas.js)
+document.addEventListener('click', (e) => {
+  const fila = e.target.closest('[data-ver-linea]');
+  if (fila) document.dispatchEvent(new CustomEvent('ver-linea', { detail: fila.dataset.verLinea }));
+});
+mapa.on('mousemove', 'buses-fondo', () => { mapa.getCanvas().style.cursor = 'pointer'; });
+mapa.on('mouseleave', 'buses-fondo', () => { mapa.getCanvas().style.cursor = ''; });
+
+// Vuelve a dibujar la tarjeta abierta con lo que ya se sabe
+function pintarTarjeta() {
   const cuerpo = $('#cuerpo-panel');
   if (paradaAbierta === null || !cuerpo || cuerpo.dataset.parada !== String(paradaAbierta)) return;
   cuerpo.innerHTML = htmlTarjeta(paradaAbierta);
 }
+// Le pide al motor los próximos de la parada abierta y la vuelve a dibujar
+async function refrescarTarjeta() {
+  const id = paradaAbierta;
+  if (id === null) return;
+  pintarTarjeta();
+  if (estadoMotor() === 'cargando') await cuandoEsteListo();
+  if (estadoMotor() !== 'listo' || id !== paradaAbierta) { pintarTarjeta(); return; }
+  try {
+    const r = await pedir('proximos', { idParada: id, ...ahoraEnMontevideo() });
+    if (id === paradaAbierta) proximos = { id, ...r };
+  } catch (e) {
+    console.error(e);
+  }
+  pintarTarjeta();
+}
 
 function abrirParada(id) {
-  paradaAbierta = id;
-  if (enVivoParada.id !== id) enVivoParada = { id, porGrupo: new Map() };
-  document.dispatchEvent(new CustomEvent('parada-abierta', { detail: id }));
-  elegirEnMapa(id);
+  // Primero el panel (así lo que estaba antes, por ejemplo otra parada, se cierra) y después la parada nueva
   mostrarEnPanel(htmlTarjeta(id), () => {
+    if (paradaAbierta !== id) return;
     paradaAbierta = null; elegirEnMapa(null);
     document.dispatchEvent(new CustomEvent('parada-abierta', { detail: null }));
   });
+  paradaAbierta = id;
+  if (enVivoParada.id !== id) enVivoParada = { id, porGrupo: new Map() };
+  elegirEnMapa(id);
   $('#cuerpo-panel').dataset.parada = String(id);
+  refrescarTarjeta();
+  document.dispatchEvent(new CustomEvent('parada-abierta', { detail: id }));
   // en el celular la hoja queda a la mitad
   $('#panel').classList.remove('entera');
   document.body.classList.remove('hoja-entera');
@@ -431,7 +458,7 @@ function abrirDesdeHash() {
 }
 addEventListener('hashchange', abrirDesdeHash);
 
-cargarHorarios();
+cargarParadas();
 
 export {
   mapa, mostrarEnPanel, volverDelPanel, alCargarEstilo, avisar, esc, ahoraEnMontevideo, obtenerUbicacion,

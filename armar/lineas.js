@@ -205,3 +205,6 @@ if (m) {
   document.querySelector('.pestana[data-pestana="lineas"]').click();
   cuandoEsteListo().then(() => abrirLinea(decodeURIComponent(m[1])));
 }
+
+// Tocar un ómnibus en el mapa o una línea en la tarjeta de una parada: esa línea entera
+document.addEventListener('ver-linea', (e) => abrirLinea(e.detail));

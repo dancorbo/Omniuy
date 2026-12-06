@@ -20,17 +20,26 @@ async function busesDe(lineas) {
 }
 
 let motor = null;
+let contenidosCargados = null;
+let motorHorarios = null;
+let armarMotorHorarios = null; // el de la etapa 1 (próximos de una parada), armado la primera vez que se pide
 const cola = [];
 
 async function cargar() {
   try {
-    const { MotorViaje } = await import('./motor/motor.mjs');
+    const { MotorViaje, Motor } = await import('./motor/motor.mjs');
     const contenidos = await Promise.all(ARCHIVOS.map(async (n) => {
       const r = await fetch(`motor/datos/${n}`);
       if (!r.ok) throw new Error(`${n}: HTTP ${r.status}`);
       return new Int8Array(await r.arrayBuffer());
     }));
     motor = new MotorViaje(ARCHIVOS, contenidos);
+    contenidosCargados = contenidos;
+    armarMotorHorarios = () => {
+      const de = (n) => contenidosCargados[ARCHIVOS.indexOf(n)];
+      const texto = (n) => new TextDecoder().decode(de(n));
+      return new Motor(de('horarios.bin'), texto('recorridos.json'), texto('empresas.json'));
+    };
     postMessage({ listo: true });
     for (const m of cola.splice(0)) atender(m);
   } catch (e) {
@@ -56,11 +65,27 @@ async function atender({ id, tipo, ...d }) {
       valor = JSON.parse(motor.lineas(d.texto || ''));
     } else if (tipo === 'linea') {
       valor = JSON.parse(motor.linea(d.linea));
+    } else if (tipo === 'proximos') {
+      if (!motorHorarios) motorHorarios = armarMotorHorarios();
+      const filas = motorHorarios.proximos(d.idParada, d.anio, d.mes, d.dia, d.minutoDelDia);
+      valor = {
+        aviso: motorHorarios.avisoDelDia(d.anio, d.mes, d.dia) ?? null,
+        filas: Array.from(filas, (f) => ({
+          linea: f.linea, destino: f.destino, empresa: f.empresa, suburbana: f.suburbana, minutos: f.minutos, horas: Array.from(f.horas),
+        })),
+      };
     } else if (tipo === 'enVivoParada') {
       const lineas = JSON.parse(motor.lineasDeParada(d.idParada));
       valor = JSON.parse(motor.enVivoDeParada(d.idParada, await busesDe(lineas), d.anio, d.mes, d.dia, d.minutoDelDia));
     } else if (tipo === 'enVivoLinea') {
       valor = JSON.parse(motor.busesDeLinea(d.linea, await busesDe([d.linea])));
+    } else if (tipo === 'enVivoCerca') {
+      const lineas = JSON.parse(motor.lineasCerca(d.lat, d.lon));
+      valor = [];
+      // De a 100 líneas por pedido (el tope del servidor)
+      for (let i = 0; i < lineas.length; i += 100) {
+        valor.push(...JSON.parse(motor.busesCerca(d.lat, d.lon, await busesDe(lineas.slice(i, i + 100)))));
+      }
     } else if (tipo === 'enVivoPlan') {
       const lineas = JSON.parse(motor.lineasDelPlan());
       valor = lineas.length ? JSON.parse(motor.enVivoDelPlan(await busesDe(lineas), d.anio, d.mes, d.dia, d.minutoDelDia)) : [];
