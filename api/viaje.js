@@ -52,6 +52,8 @@ module.exports = function (req, res) {
   const consulta = new URLSearchParams(q).toString();
   const enlace = SITIO + '/viaje' + (consulta ? '?' + consulta : '');
   const respaldo = EN_GOOGLE_PLAY ? GOOGLE_PLAY : SITIO + '/';
+  // «Armá tu viaje» en la web: el mismo viaje saliendo ahora, sin instalar nada (en la compu, en un iPhone…)
+  const enLaWeb = '/armar/?' + new URLSearchParams({ o: q.o || '', on: desde, d: q.d || '', dn: hasta }).toString();
   // A propósito con www.omniuy.app (el dominio viejo): las versiones de la app de antes de TeArrimo solo abren esos
   // enlaces, y las nuevas abren los dos
   const abrirApp = 'intent://www.omniuy.app/viaje' + (consulta ? '?' + consulta : '') +
@@ -132,6 +134,7 @@ module.exports = function (req, res) {
     <p class="nota">${EN_GOOGLE_PLAY
       ? 'Si no tenés TeArrimo, te lleva a Google Play para descargarla gratis.'
       : 'TeArrimo va a estar muy pronto en Google Play. <a href="/">Conocela</a>'}</p>
+    <p class="nota">¿Sin la app o en la compu? <a href="${escapar(enLaWeb)}">Miralo en la web, saliendo ahora</a></p>
     ` : `
     <h1>Este enlace de viaje no está completo.</h1>
     <a class="boton" href="/">Conocé TeArrimo</a>`}
