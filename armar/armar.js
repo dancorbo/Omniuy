@@ -478,6 +478,9 @@ function geojsonBuses(ahora = performance.now()) {
           linea: b.linea, clave: String(clave), elegido, cerca: !!b.cerca,
           icono: `chapa|${b.linea}|${b.color}|${b.colorTexto}|${b.gris ? 1 : 0}|${elegido}`,
           texto: b.texto || '', tamano: b.chico ? 11 : 13,
+          // Si dos chapitas se pisan, gana siempre la misma (la del globito primero, después por número de ómnibus): si
+          // no, ganaba la que llegaba primero y al actualizar se turnaban, apareciendo y desapareciendo (2026-12-06)
+          orden: elegido ? -1 : (typeof b.id === 'number' ? b.id : 1e9),
           ancla: b.alLado ? 'left' : 'top',
           corrimiento: b.alLado ? [1.6 + b.linea.length * 0.32, 0] : [0, 1.15],
         } });
@@ -505,8 +508,10 @@ function animar() {
   let moviendose = 0;
   for (const t of tramos.values()) if (t.camino.length > 1 && ahora - t.inicio < t.duracion) moviendose++;
   if (!moviendose) { dibujarBuses(ahora); return; }
-  // Con pocos ómnibus, ~30 cuadros por segundo; con muchos, 10 (casi no se nota y el mapa queda libre)
-  if (ahora - ultimoCuadro >= (moviendose > 40 ? 100 : 33)) { ultimoCuadro = ahora; dibujarBuses(ahora); }
+  // Con pocos ómnibus, ~30 cuadros por segundo; con muchos, 10 (casi no se nota y el mapa queda libre). Y solo cuando el
+  // mapa terminó de armar lo que estaba armando (calles nuevas, el recorrido de una línea, el cuadro anterior): si no,
+  // los ómnibus le hacían hacer fila y al elegir una línea quedaba negro unos segundos (2026-12-06)
+  if (ahora - ultimoCuadro >= (moviendose > 40 ? 100 : 33) && mapa.areTilesLoaded()) { ultimoCuadro = ahora; dibujarBuses(ahora); }
   cuadro = requestAnimationFrame(animar);
 }
 function dibujarBuses(ahora) {
@@ -587,13 +592,13 @@ alCargarEstilo(() => {
   mapa.addLayer({
     id: 'buses-lejos', type: 'symbol', source: 'buses', filter: esCerca, maxzoom: ZOOM_TEXTO_CERCA,
     layout: {
-      'icon-image': ['get', 'icono'], 'icon-allow-overlap': false, 'icon-padding': 1,
+      'icon-image': ['get', 'icono'], 'icon-allow-overlap': false, 'icon-padding': 1, 'symbol-sort-key': ['get', 'orden'],
       'icon-size': ['interpolate', ['linear'], ['zoom'], 12, 0.72, ZOOM_TEXTO_CERCA, 1],
     },
   });
   mapa.addLayer({
     id: 'buses-cerca', type: 'symbol', source: 'buses', filter: esCerca, minzoom: ZOOM_TEXTO_CERCA,
-    layout: { 'icon-image': ['get', 'icono'], 'icon-allow-overlap': false, 'icon-padding': 1, ...texto },
+    layout: { 'icon-image': ['get', 'icono'], 'icon-allow-overlap': false, 'icon-padding': 1, 'symbol-sort-key': ['get', 'orden'], ...texto },
     paint: pintura,
   });
   // Los de una línea, un viaje o una parada: siempre todos (el tuyo y el que no alcanzás)
