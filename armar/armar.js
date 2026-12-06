@@ -352,11 +352,15 @@ function soloLosDe(dueno, si) {
 const DESLIZAR_MS = { cerca: 16500, linea: 11500, parada: 11500, plan: 8000 };
 
 // ---------- Ajustes del mapa (como la sección «Mapa» de Ajustes de la app; pedido del usuario 2026-12-06) ----------
-// Se guardan en este navegador. Los dos vienen prendidos, como en la app
-function leerAjuste(clave) {
-  try { return localStorage.getItem(clave) !== 'no'; } catch (e) { return true; }
+// Se guardan en este navegador. «En vivo» viene prendido, como en la app; «en movimiento» viene APAGADO en la web
+// (decisión del usuario 2026-12-06: con muchos ómnibus deslizándose se pisaban y titilaban; quien quiera lo prende)
+function leerAjuste(clave, porDefecto) {
+  try {
+    const v = localStorage.getItem(clave);
+    return v === null ? porDefecto : v !== 'no';
+  } catch (e) { return porDefecto; }
 }
-const ajustes = { omnibusCerca: leerAjuste('omnibusCerca'), omnibusEnMovimiento: leerAjuste('omnibusEnMovimiento') };
+const ajustes = { omnibusCerca: leerAjuste('omnibusCerca', true), omnibusEnMovimiento: leerAjuste('omnibusEnMovimiento', false) };
 {
   const boton = $('#botonAjustes');
   const menu = $('#menuAjustes');
