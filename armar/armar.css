@@ -209,3 +209,20 @@ button { font-family: inherit; }
 .creditos summary { cursor: pointer; }
 .creditos p { margin: 6px 0 0; line-height: 1.45; }
 .creditos a { color: inherit; }
+
+/* Globito de un ómnibus (como GlobitoCoche.kt de la app) */
+.globito .maplibregl-popup-content { background: var(--panel); color: var(--texto); border-radius: 16px; padding: 12px 14px 6px; box-shadow: var(--sombra); border: 1px solid var(--linea); }
+.globito .maplibregl-popup-tip { display: none; }
+.globito-titulo { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.globito-titulo b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.globito-coche-datos { margin: 4px 0 0; font-size: 12.5px; color: var(--suave); }
+.globito-sin-datos { margin: 6px 0 0; font-size: 11.5px; color: var(--suave); }
+.pildoras-coche { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 8px; }
+.pildora-coche { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+  background: color-mix(in srgb, var(--verde) 14%, transparent); color: var(--verde-oscuro); }
+.pildora-coche svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+:root[data-tema="oscuro"] .pildora-coche { color: var(--verde); }
+@media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .pildora-coche { color: var(--verde); } }
+.globito .boton-texto { background: none; border: 0; padding: 8px 0 6px; margin-top: 2px; color: var(--verde-oscuro); font-weight: 700; font-size: 13.5px; cursor: pointer; font-family: inherit; }
+:root[data-tema="oscuro"] .globito .boton-texto { color: var(--verde); }
+@media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .globito .boton-texto { color: var(--verde); } }

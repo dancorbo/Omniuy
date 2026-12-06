@@ -242,14 +242,15 @@ function elegirEnMapa(id) {
 
 mapa.on('click', (e) => {
   const { x, y } = e.point;
-  // Un ómnibus en vivo: su línea entera (lo atiende lineas.js)
+  // Un ómnibus en vivo: su globito (como la app); otro toque en el mapa lo cierra
   const bus = mapa.getLayer('buses')
     ? mapa.queryRenderedFeatures([[x - 12, y - 10], [x + 12, y + 10]], { layers: ['buses'] })
     : [];
   if (bus.length) {
-    document.dispatchEvent(new CustomEvent('ver-linea', { detail: bus[0].properties.linea }));
+    abrirGlobito(bus[0].properties.clave, e.lngLat);
     return;
   }
+  if (globito) { cerrarGlobito(); return; }
   const hit = mapa.getLayer('paradas')
     ? mapa.queryRenderedFeatures([[x - 14, y - 14], [x + 14, y + 14]], { layers: ['paradas'] })
     : [];
@@ -386,9 +387,59 @@ function textoCorto(texto, maximo = 20) {
 }
 const textoMinutosBus = (minutos) => (minutos <= 0 ? 'ya llega' : `${minutos} min`);
 
+// ---------- El globito de un ómnibus (GlobitoCoche.kt de la app) ----------
+// Al tocarlo aparece encima con todo lo que se sabe del coche y «Ver la línea entera». Se cierra tocando el mapa o
+// moviéndolo; su chapita queda con borde verde mientras está abierto
+const busesPorClave = new Map();
+let globito = null;
+let claveElegida = null;
+const ICONOS_COCHE = {
+  accesible: '<circle cx="11" cy="4.2" r="1.6"/><path d="M11 7.5V13H16L18 18.5M11 10H15"/><path d="M8 11.3A5 5 0 1 0 14.6 18"/>',
+  aire: '<path d="M12 3V21M4.2 7.5L19.8 16.5M4.2 16.5L19.8 7.5M9.6 4.4L12 6.4L14.4 4.4M9.6 19.6L12 17.6L14.4 19.6M4.5 10.6L7.4 9.6L6.9 6.6M17.1 17.4L16.6 14.4L19.5 13.4M4.5 13.4L7.4 14.4L6.9 17.4M17.1 6.6L16.6 9.6L19.5 10.6"/>',
+  rayo: '<path d="M13 3L5 13.5H11L10 21L18 10.5H12L13 3Z"/>',
+};
+const pildoraCoche = (texto, icono) =>
+  `<span class="pildora-coche"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONOS_COCHE[icono]}</svg>${esc(texto)}</span>`;
+
+function abrirGlobito(clave, lngLat) {
+  const b = busesPorClave.get(clave);
+  if (!b) return;
+  cerrarGlobito();
+  claveElegida = clave;
+  const partes = [b.coche ? `Coche ${b.coche}` : null, b.empresa].filter(Boolean);
+  const pildoras = [
+    b.acceso ? pildoraCoche(b.acceso, 'accesible') : '',
+    b.aire ? pildoraCoche('Aire', 'aire') : '',
+    b.electrico ? pildoraCoche('Eléctrico', 'rayo') : '',
+  ].join('');
+  const html = '<div class="globito-coche">' +
+    `<div class="globito-titulo"><span class="chapa" style="background:${esc(b.color)};color:${esc(b.colorTexto)}">${esc(b.linea)}</span>` +
+    `${b.rumbo ? `<b>${esc(b.rumbo)}</b>` : ''}</div>` +
+    (partes.length ? `<p class="globito-coche-datos">${esc(partes.join(' · '))}</p>` : '') +
+    (pildoras ? `<div class="pildoras-coche">${pildoras}</div>`
+      : b.sinDatosCoche ? '<p class="globito-sin-datos">La Intendencia no informa cómo es este coche</p>' : '') +
+    `<button class="boton-texto" data-globito-linea="${esc(b.linea)}">Ver la línea entera</button></div>`;
+  globito = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 16, maxWidth: '300px', className: 'globito' })
+    .setLngLat(lngLat).setHTML(html).addTo(mapa);
+  globito.getElement().querySelector('[data-globito-linea]').onclick = (ev) => {
+    const linea = ev.currentTarget.dataset.globitoLinea;
+    cerrarGlobito();
+    document.dispatchEvent(new CustomEvent('ver-linea', { detail: linea }));
+  };
+  dibujarBuses(performance.now());
+}
+function cerrarGlobito() {
+  if (globito) { globito.remove(); globito = null; }
+  if (claveElegida !== null) { claveElegida = null; dibujarBuses(performance.now()); }
+}
+// Moverlo con la mano lo cierra (no cuando la página mueve sola el mapa)
+mapa.on('dragstart', cerrarGlobito);
+mapa.on('zoomstart', (e) => { if (e.originalEvent) cerrarGlobito(); });
+
 function geojsonBuses(ahora = performance.now()) {
   const vistos = new Set();
   const features = [];
+  busesPorClave.clear();
   const manda = soloDe.has('linea') ? 'linea' : soloDe.has('plan') ? 'plan' : null;
   for (const [dueno, lista] of busesPorDueno) {
     // Los de la parada abierta se ven siempre (son los que la tarjeta dice que vienen)
@@ -398,9 +449,12 @@ function geojsonBuses(ahora = performance.now()) {
       if (vistos.has(clave)) continue;
       vistos.add(clave);
       const t = b.id != null ? tramos.get(b.id) : null;
+      busesPorClave.set(String(clave), b);
+      const elegido = String(clave) === claveElegida ? 1 : 0;
       features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: t ? puntoDelTramo(t, ahora) : [b.lon, b.lat] },
         properties: {
-          linea: b.linea, icono: `chapa|${b.linea}|${b.color}|${b.colorTexto}|${b.gris ? 1 : 0}`,
+          linea: b.linea, clave: String(clave), elegido,
+          icono: `chapa|${b.linea}|${b.color}|${b.colorTexto}|${b.gris ? 1 : 0}|${elegido}`,
           texto: b.texto || '', tamano: b.chico ? 11 : 13,
           ancla: b.alLado ? 'left' : 'top',
           corrimiento: b.alLado ? [1.6 + b.linea.length * 0.32, 0] : [0, 1.15],
@@ -434,6 +488,8 @@ function ponerBuses(dueno, lista) {
   const enUso = new Set([...busesPorDueno.values()].flat().map((b) => b.id).filter((id) => id != null));
   for (const id of tramos.keys()) if (!enUso.has(id)) tramos.delete(id);
   dibujarBuses(ahora);
+  // El del globito ya no se ve (se fue de la zona, se cerró la línea): el globito se cierra
+  if (claveElegida !== null && !busesPorClave.has(claveElegida)) cerrarGlobito();
   if (!cuadro) cuadro = requestAnimationFrame(animar);
   // Siempre arriba de todo (las capas del viaje y de la línea se agregan después)
   if (mapa.getLayer('buses')) mapa.moveLayer('buses');
@@ -445,8 +501,10 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) tramo
 // de la línea, borde blanco, 22,4 de alto y al menos 1,7 veces más ancha. Se dibuja cuando el mapa la pide
 mapa.on('styleimagemissing', (e) => {
   if (!e.id.startsWith('chapa|')) return;
-  const [, linea, color, colorTexto, gris] = e.id.split('|');
+  const [, linea, color, colorTexto, gris, elegido] = e.id.split('|');
   const d = Math.max(2, Math.ceil(window.devicePixelRatio || 1));
+  // El del globito abierto, con un borde verde grueso alrededor (conBordeVerde de la app)
+  const verde = elegido === '1' ? 3.5 * d : 0;
   const alto = 22.4 * d;
   const borde = 1.6 * d;
   const letra = `700 ${(linea.length >= 4 ? 13 : 15) * 0.8 * d}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
@@ -454,15 +512,19 @@ mapa.on('styleimagemissing', (e) => {
   medir.font = letra;
   const ancho = Math.ceil(Math.max(alto * 1.7, medir.measureText(linea).width + 2 * borde + 14.4 * d));
   const lienzo = document.createElement('canvas');
-  lienzo.width = ancho;
-  lienzo.height = Math.ceil(alto);
+  lienzo.width = Math.ceil(ancho + 2 * verde);
+  lienzo.height = Math.ceil(alto + 2 * verde);
   const c = lienzo.getContext('2d');
   const radio = 8.8 * d;
   const redondeado = (x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
+  if (verde) {
+    c.fillStyle = '#75CE8C';
+    redondeado(0, 0, lienzo.width, lienzo.height, radio + verde);
+  }
   c.fillStyle = '#ffffff';
-  redondeado(0, 0, lienzo.width, lienzo.height, radio);
+  redondeado(verde, verde, lienzo.width - 2 * verde, lienzo.height - 2 * verde, radio);
   c.fillStyle = gris === '1' ? '#9E9E9E' : color;
-  redondeado(borde, borde, lienzo.width - 2 * borde, lienzo.height - 2 * borde, radio - borde);
+  redondeado(verde + borde, verde + borde, lienzo.width - 2 * (verde + borde), lienzo.height - 2 * (verde + borde), radio - borde);
   c.fillStyle = gris === '1' ? '#ffffff' : colorTexto;
   c.font = letra;
   c.textAlign = 'center';
