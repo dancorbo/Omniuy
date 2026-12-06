@@ -289,7 +289,7 @@ function pararElEnVivo() {
   pararEnVivo = null;
   planDelEnVivo++;
   enVivo = new Map();
-  ponerBuses('plan', []);
+  mostrarBusDelPlan(); // saca el ómnibus y su camino (queda la venida del recorrido)
 }
 
 function empezarEnVivo() {
@@ -325,7 +325,12 @@ function mostrarBusDelPlan() {
   const i = opciones.indexOf(dibujado);
   const v = enVivo.get(i);
   // Con los minutos debajo; el que no alcanzás, gris y «no llegás» (si no, parecía el tuyo)
-  ponerBuses('plan', v ? [{ ...v, gris: !v.alcanzable, texto: v.alcanzable ? textoMinutosBus(v.llegaEnMin) : 'no llegás' }] : []);
+  // (sin `camino`: acá es por dónde viene hasta tu parada, no el deslizamiento del ómnibus)
+  const { camino, ...bus } = v || {};
+  ponerBuses('plan', v ? [{ ...bus, gris: !v.alcanzable, texto: v.alcanzable ? textoMinutosBus(v.llegaEnMin) : 'no llegás' }] : []);
+  mapa.getSource('viaje-venida')?.setData(geojsonVenida(dibujado, v));
+  // Apareció el ómnibus de la opción encuadrada: encuadrar de nuevo con él adentro
+  if (v && dibujado && dibujado === encuadrada && !encuadroConBus) encuadrarOpcion(dibujado);
 }
 
 // ---------- Paso a paso ----------
@@ -454,6 +459,13 @@ function agregarCapasViaje() {
   mapa.addSource('viaje', { type: 'geojson', data: geojsonDe(dibujado) });
   const antes = mapa.getLayer('paradas') ? 'paradas' : undefined;
   const ancho = (a, b, c) => ['interpolate', ['linear'], ['zoom'], 11, a, 14, b, 17, c];
+  // Por dónde viene el ómnibus hasta tu parada: semitransparente y sin borde, debajo de todo (como la app)
+  mapa.addSource('viaje-venida', { type: 'geojson', data: geojsonVenida(dibujado, enVivo.get(opciones.indexOf(dibujado))) });
+  mapa.addLayer({
+    id: 'viaje-venida', type: 'line', source: 'viaje-venida',
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': ['get', 'color'], 'line-width': ancho(2.5, 4, 6), 'line-opacity': 0.45 },
+  }, antes);
   mapa.addLayer({
     id: 'viaje-caminata', type: 'line', source: 'viaje', filter: ['==', ['get', 'tipo'], 'caminata'],
     layout: { 'line-cap': 'round', 'line-join': 'round' },
@@ -485,6 +497,11 @@ function agregarCapasViaje() {
 }
 alCargarEstilo(agregarCapasViaje);
 
+// El encuadre: la opción que se encuadró y si ya incluía su ómnibus en vivo. Cuando aparece el ómnibus de esa opción,
+// se encuadra UNA vez más para incluirlo (como la app, MapaScreen.kt: hayOmnibusEnVivo)
+let encuadrada = null;
+let encuadroConBus = false;
+
 function dibujar(o, encuadrar = false) {
   dibujado = o;
   const fuente = mapa.getSource('viaje');
@@ -492,13 +509,33 @@ function dibujar(o, encuadrar = false) {
   soloLosDe('plan', !!o);
   // Con un viaje en el mapa, solo sus paradas (como la app; pedido del usuario 2026-12-06)
   ocultarParadas('viaje', !!o);
+  if (encuadrar) { encuadrada = o; encuadroConBus = false; }
   mostrarBusDelPlan();
   if (!o || !encuadrar) return;
-  const todos = o.tramos.flatMap((t) => t.puntos);
+  encuadrarOpcion(o);
+}
+
+function encuadrarOpcion(o) {
+  const v = enVivo.get(opciones.indexOf(o));
+  const todos = [...o.tramos.flatMap((t) => t.puntos), ...(v ? [[v.lon, v.lat]] : [])];
   if (!todos.length) return;
+  if (v) encuadroConBus = true;
   const caja = todos.reduce((b, p) => [[Math.min(b[0][0], p[0]), Math.min(b[0][1], p[1])], [Math.max(b[1][0], p[0]), Math.max(b[1][1], p[1])]],
     [[todos[0][0], todos[0][1]], [todos[0][0], todos[0][1]]]);
   mapa.fitBounds(caja, { padding: margenesMapa(), maxZoom: 16, duration: 600 });
+}
+
+// La línea tenue de venida (como la app): el recorrido del primer ómnibus desde donde arranca hasta tu parada y, si el
+// que viene a buscarte llega a tiempo, por dónde viene (si viene terminando otro recorrido), en el color de la línea
+function geojsonVenida(o, v) {
+  const features = [];
+  const primero = o?.tramos.find((t) => t.tipo === 'omnibus');
+  const linea = (puntos, color) => {
+    if (puntos && puntos.length > 1) features.push({ type: 'Feature', properties: { color }, geometry: { type: 'LineString', coordinates: puntos } });
+  };
+  if (primero) linea(primero.venida, primero.color);
+  if (v && v.alcanzable && primero) linea(v.camino, primero.color);
+  return { type: 'FeatureCollection', features };
 }
 
 // Lo que tapa el panel: en la compu a la izquierda, en el celular la hoja de abajo

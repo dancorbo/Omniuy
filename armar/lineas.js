@@ -271,7 +271,7 @@ function dibujarLinea(encuadrar = false) {
   if (fuente) fuente.setData(datos);
   // Mientras se ve una línea, el viaje se esconde (y vuelve al cerrarla)
   // Y las demás paradas también: solo se ven las de la línea (como la app; pedido del usuario 2026-12-06)
-  for (const capa of ['viaje-caminata', 'viaje-borde', 'viaje-omnibus', 'viaje-puntos', 'viaje-flechas',
+  for (const capa of ['viaje-venida', 'viaje-caminata', 'viaje-borde', 'viaje-omnibus', 'viaje-puntos', 'viaje-flechas',
     'viaje-paradas-circulo', 'viaje-paradas-poste']) {
     if (mapa.getLayer(capa)) mapa.setLayoutProperty(capa, 'visibility', lineaAbierta ? 'none' : 'visible');
   }
