@@ -32,3 +32,4 @@ Disallow: /api/
 Allow: /
 
 Sitemap: https://www.tearrimo.app/sitemap.xml
+Sitemap: https://www.tearrimo.app/lineas/sitemap.xml

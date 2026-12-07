@@ -18,12 +18,38 @@
       "source": "/armar",
       "destination": "/armar/",
       "permanent": true
+    },
+    {
+      "source": "/lineas",
+      "destination": "/lineas/",
+      "permanent": true
+    },
+    {
+      "source": "/linea",
+      "has": [
+        {
+          "type": "query",
+          "key": "l",
+          "value": "(?<l>.+)"
+        }
+      ],
+      "destination": "/armar/#linea=:l",
+      "permanent": false
+    },
+    {
+      "source": "/linea",
+      "destination": "/lineas/",
+      "permanent": false
     }
   ],
   "rewrites": [
     {
       "source": "/viaje",
       "destination": "/api/viaje"
+    },
+    {
+      "source": "/lineas/:camino*",
+      "destination": "https://api.tearrimo.app/web/lineas/:camino*"
     }
   ],
   "headers": [
