@@ -48,8 +48,8 @@
       "destination": "/api/viaje"
     },
     {
-      "source": "/lineas/:camino*",
-      "destination": "https://api.tearrimo.app/web/lineas/:camino*"
+      "source": "/lineas/(.*)",
+      "destination": "https://api.tearrimo.app/web/lineas/$1"
     }
   ],
   "headers": [

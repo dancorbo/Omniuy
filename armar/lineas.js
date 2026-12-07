@@ -287,7 +287,8 @@ function dibujarLinea(encuadrar = false) {
 const m = /linea=([^&]+)/.exec(location.hash);
 if (m) {
   document.querySelector('.pestana[data-pestana="lineas"]').click();
-  cuandoEsteListo().then(() => abrirLinea(decodeURIComponent(m[1])));
+  // «+» es un espacio (así lo manda el redirect de /linea?l=124 SD de vercel.json)
+  cuandoEsteListo().then(() => abrirLinea(decodeURIComponent(m[1].replace(/\+/g, ' '))));
 }
 
 // Tocar un ómnibus en el mapa o una línea en la tarjeta de una parada: esa línea entera
