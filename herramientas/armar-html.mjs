@@ -117,7 +117,10 @@ const ficha = [
       { '@type': 'City', name: 'Montevideo' },
       { '@type': 'AdministrativeArea', name: 'Área metropolitana de Montevideo' },
     ],
-    publisher: { '@type': 'Organization', name: 'TeArrimo', url: sitio, logo: sitio + 'img/icono-192.png' },
+    publisher: {
+      '@type': 'Organization', name: 'TeArrimo', url: sitio, logo: sitio + 'img/icono-192.png',
+      ...(C.contacto.redes?.length ? { sameAs: C.contacto.redes } : {}),
+    },
   },
 ];
 // "<" escapado: un texto de config.js con «</script>» no puede cortar el bloque

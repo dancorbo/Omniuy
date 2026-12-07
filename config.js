@@ -60,6 +60,11 @@ window.OMNIUY = {
       { para: "Ayuda y errores de la app", email: "soporte@tearrimo.app" },
       { para: "Propuestas, prensa y alianzas", email: "propuestas@tearrimo.app" },
     ],
+    // Redes de TeArrimo: Google las une con la web (ficha del <head>). Los íconos del pie están en index.html.
+    redes: [
+      "https://www.instagram.com/tearrimo.app/",
+      "https://www.facebook.com/profile.php?id=61596699879920",
+    ],
   },
 
   /* ---------- CAPTURAS ----------
