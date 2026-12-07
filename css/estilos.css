@@ -607,6 +607,11 @@ h1, h2, h3 { line-height: 1.12; letter-spacing: -.02em; }
 .pie__in { display: grid; gap: 32px; }
 @media (min-width: 760px) { .pie__in { grid-template-columns: 1fr 1fr; } .pie__legal { grid-column: 1 / -1; } }
 .pie__frase { margin: 12px 0 0; }
+/* Instagram y Facebook: botones redondos con el ícono de línea en verde */
+.pie__redes { display: flex; gap: 10px; margin: 16px 0 0; padding: 0; list-style: none; }
+.pie__redes a { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--escena-linea, rgba(127,127,127,.25)); color: var(--escena-marca); transition: background-color .2s; }
+.pie__redes a:hover { background: color-mix(in srgb, var(--escena-marca) 14%, transparent); }
+.pie__redes svg { width: 20px; height: 20px; }
 .pie__titulo { margin: 0 0 10px; color: var(--escena-texto); font-size: 1rem; }
 .pie__emails { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
 .pie__para { display: block; font-size: .8rem; color: var(--escena-tenue); }
