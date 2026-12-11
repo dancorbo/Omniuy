@@ -22,11 +22,22 @@
      web de Play abre la ficha adentro del mismo Instagram (a veces pidiendo iniciar sesión) y casi nadie seguía
      (296 con Android en la web, unas 20 en la ficha). En Android, el botón abre directo la app Play Store; si Android
      no puede, sigue a la dirección web de siempre. */
+  /* Origen para Play Console (11/12): el enlace lleva «referrer=utm_source=tearrimo_web&utm_campaign=<lugar>».
+     Así, en Play Console (Adquisiciones de la ficha, canales con UTM) las instalaciones que vienen de la web se ven
+     aparte, y se sabe desde qué botón: «barra» (arriba), «portada» (badge grande) o «faq» (la pregunta «¿Cómo la consigo?»). */
+  function conOrigen(web, lugar) {
+    if (!lugar || /[?&]referrer=/.test(web)) return web;
+    var origen = 'utm_source=tearrimo_web&utm_campaign=' + lugar;
+    return web + (web.indexOf('?') < 0 ? '?' : '&') + 'referrer=' + encodeURIComponent(origen);
+  }
+
   function enlaceTienda(web) {
     if (!/Android/i.test(navigator.userAgent)) return web;
     var id = /[?&]id=([\w.]+)/.exec(web);
     if (!id) return web;
-    return 'intent://details?id=' + id[1] + '#Intent;scheme=market;package=com.android.vending;' +
+    var referrer = /[?&]referrer=([^&#]+)/.exec(web);
+    return 'intent://details?id=' + id[1] + (referrer ? '&referrer=' + referrer[1] : '') +
+      '#Intent;scheme=market;package=com.android.vending;' +
       'S.browser_fallback_url=' + encodeURIComponent(web) + ';end';
   }
 
@@ -37,7 +48,8 @@
     try { window.va('pageview', { route: '/play', path: '/play' }); } catch (e) { /* el contador es opcional */ }
   }
 
-  function prepararBotonPlay(a, web) {
+  function prepararBotonPlay(a, web, lugar) {
+    web = conOrigen(web, lugar);
     var enlace = enlaceTienda(web);
     a.href = enlace;
     // El enlace de Android abre la app Play Store: sin pestaña nueva (en algunos navegadores la deja en blanco)
@@ -143,7 +155,7 @@
       // El botón de la barra superior lleva a Google Play en lugar del APK
       if (enlacePlay && a.closest('.barra')) {
         a.hidden = false;
-        prepararBotonPlay(a, enlacePlay);
+        prepararBotonPlay(a, enlacePlay, 'barra');
         return;
       }
       // Descargas en pausa: sin botones de APK ni explicación de cómo instalarlo (queda Google Play)
@@ -183,7 +195,7 @@
     var enTienda = play.disponible && play.enlace;
     $$('[data-play-badge]').forEach(function (badge) {
       badge.hidden = !enTienda;
-      if (enTienda) prepararBotonPlay(badge, play.enlace);
+      if (enTienda) prepararBotonPlay(badge, play.enlace, 'portada');
       else badge.href = '#';
     });
     $$('[data-play]').forEach(function (boton) {
@@ -202,6 +214,11 @@
 
     // Funciones, un viaje, capturas, instalación, Premium, precios, se viene, novedades y preguntas
     pintarListas();
+
+    // El enlace a Play de las preguntas frecuentes también lleva el origen y cuenta el toque
+    if (enTienda) {
+      $$('#lista-faq a[href^="https://play.google.com/"]').forEach(function (a) { prepararBotonPlay(a, a.href, 'faq'); });
+    }
 
     // Capturas: se ven recién cuando cargó la imagen (si falla, queda el recuadro de reemplazo)
     $$('#lista-capturas img').forEach(function (img) {

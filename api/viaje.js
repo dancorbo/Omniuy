@@ -12,7 +12,9 @@
 
 const EN_GOOGLE_PLAY = true;
 const PAQUETE = 'app.omniuy';
-const GOOGLE_PLAY = 'https://play.google.com/store/apps/details?id=' + PAQUETE;
+// Con el origen para Play Console (canales con UTM): las instalaciones que llegan por un viaje compartido se ven aparte
+const GOOGLE_PLAY = 'https://play.google.com/store/apps/details?id=' + PAQUETE + '&referrer=' +
+  encodeURIComponent('utm_source=tearrimo_web&utm_campaign=viaje_compartido');
 const SITIO = 'https://www.tearrimo.app';
 
 // Lo que viene en el enlace se muestra como texto (nunca como HTML) y con un largo máximo
