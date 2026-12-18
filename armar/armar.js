@@ -109,7 +109,7 @@ $('#botonTema').onclick = async () => {
   oscuro = nuevoOscuro;
   document.documentElement.setAttribute('data-theme', oscuro ? 'dark' : 'light');
   try { localStorage.setItem('tema', oscuro ? 'dark' : 'light'); } catch (e) { /* sin guardar: vale esta visita */ }
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', oscuro ? '#0A0A0A' : '#F6F7F6');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', oscuro ? '#05261F' : '#DDF4ED');
   $('#botonTema').setAttribute('aria-label', oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
   estiloCargado = false;
   mapa.setStyle(estilo, { diff: false }); // sin diff: así siempre se dispara 'style.load'

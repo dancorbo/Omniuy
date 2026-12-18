@@ -24,8 +24,10 @@ Las capturas de la vidriera miden 680×1324. Cuidá que no aparezcan datos perso
 ```
 index.html        Página
 config.js         Textos y datos
+css/comun.css     Colores Jade, letra, botones, barra de arriba y pie: iguales en toda la web
 css/portada.css   Diseño de la portada
-css/estilos.css   Diseño de las páginas de textos (legal, privacidad, datos)
+css/textos.css    Diseño de las páginas de textos (privacidad, legal, datos)
+armar/armar.css   Diseño de «Armá tu viaje» (mismos colores; el mapa sigue con los de la app)
 js/portada.js     Lo que se mueve en la portada: los celulares, el 62 y el precio
 js/paradas-62.js  Las paradas del 62
 js/plantillas.js  Cómo se escribe cada lista adentro de index.html

@@ -1,0 +1,100 @@
+/* =====================================================================
+   TEARRIMO · LO COMÚN DE LA WEB
+   Colores Jade, letra, botones, barra de arriba y pie: lo mismo en la portada (css/portada.css) y en las páginas de
+   textos (css/textos.css). «Armá tu viaje» usa los mismos colores en armar/armar.css.
+   ===================================================================== */
+@font-face { font-family: Jakarta; src: url(/fuentes/PlusJakartaSans.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+
+/* ---------- Colores: paleta Jade ---------- */
+:root {
+  --papel: #DDF4ED; --tinta: #05261F; --suave: #2C564C;
+  --premium: #8CDCC9; --premium-suave: #0B4238;
+  --novedades: #C3EADF;
+  --boton: #05261F; --boton-texto: #DDF4ED;
+  --linea: rgba(5, 38, 31, .22);
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --papel: #05261F; --tinta: #DDF4ED; --suave: #A9D3C7;
+  --premium: #08453A; --premium-suave: #B9E2D7;
+  --novedades: #031A15;
+  --boton: #8CDCC9; --boton-texto: #05261F;
+  --linea: rgba(221, 244, 237, .24);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --papel: #05261F; --tinta: #DDF4ED; --suave: #A9D3C7;
+    --premium: #08453A; --premium-suave: #B9E2D7;
+    --novedades: #031A15;
+    --boton: #8CDCC9; --boton-texto: #05261F;
+    --linea: rgba(221, 244, 237, .24);
+    color-scheme: dark;
+  }
+}
+
+/* ---------- Base ---------- */
+*, ::before, ::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 500 17px/1.5 Jakarta, system-ui, sans-serif; color: var(--tinta); background: var(--papel); overflow-x: clip; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+img { display: block; max-width: 100%; }
+a { color: inherit; text-underline-offset: .2em; }
+button, input { font: inherit; color: inherit; }
+button { border: 0; background: none; cursor: pointer; padding: 0; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; border-radius: 10px; }
+h1, h2 { font-weight: 800; line-height: 1.04; letter-spacing: -.035em; text-wrap: balance; }
+h2 { font-size: clamp(36px, 5vw, 66px); max-width: 18ch; }
+h3 { font-size: 20px; line-height: 1.25; letter-spacing: -.015em; font-weight: 800; }
+.ancho { width: min(1200px, 100% - 40px); margin-inline: auto; }
+.seccion { padding: 120px 0; }
+.intro { margin-top: 20px; max-width: 60ch; color: var(--suave); }
+.nota { font-size: 14px; font-weight: 600; }
+.saltar { position: absolute; z-index: 20; left: 16px; top: -80px; padding: 12px 18px; border-radius: 12px; background: #fff; color: #05261F; font-weight: 700; }
+.saltar:focus { top: 12px; }
+.boton { display: inline-flex; align-items: center; justify-content: center; min-height: 58px; padding: 0 30px; border-radius: 99px; background: var(--boton); color: var(--boton-texto); font-weight: 800; white-space: nowrap; text-decoration: none; transition: transform .2s cubic-bezier(.2, .8, .2, 1), background-color .7s, color .7s; }
+.boton:active { transform: scale(.97); }
+@media (hover: hover) { .boton:hover { transform: scale(1.03); } }
+.boton:focus-visible { border-radius: 99px; outline-color: var(--tinta); }
+
+/* ---------- Barra de arriba ---------- */
+.barra { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 0; }
+.marca { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 21px; letter-spacing: -.03em; text-decoration: none; }
+.barra nav { display: flex; align-items: center; gap: 28px; font-weight: 700; font-size: 15px; }
+.barra nav a { text-decoration: none; padding: 12px 0; }
+.barra nav a:hover { text-decoration: underline; }
+.tema { width: 44px; height: 44px; display: grid; place-items: center; margin-right: -10px; }
+.tema svg { width: 22px; height: 22px; grid-area: 1 / 1; }
+.tema__luna { display: block; } .tema__sol { display: none; }
+:root[data-theme="dark"] .tema__luna { display: none; } :root[data-theme="dark"] .tema__sol { display: block; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tema__luna { display: none; } :root:not([data-theme="light"]) .tema__sol { display: block; } }
+
+/* ---------- Pie ---------- */
+.pie { background: #031A15; color: #DDF4ED; padding: 70px 0 60px; }
+.pie__arriba { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 40px; }
+.pie__arriba p { margin-top: 14px; }
+.pie__redes { display: flex; gap: 6px; margin: 12px 0 0 -10px; }
+.pie__redes a { width: 44px; height: 44px; display: grid; place-items: center; }
+.pie__redes svg { width: 24px; height: 24px; }
+.pie__emails { display: grid; gap: 14px; }
+.pie__para { display: block; font-size: 14px; opacity: .75; }
+.pie__email { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; padding: 4px 0; }
+.pie__email svg { width: 20px; flex: none; }
+.pie__abajo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 30px; margin-top: 48px; padding-top: 22px; border-top: 1px solid rgba(221, 244, 237, .18); font-size: 14px; }
+.pie__abajo p:first-child { flex-basis: 100%; opacity: .78; }
+.pie__abajo p:nth-child(2) { display: flex; flex-wrap: wrap; gap: 0 24px; font-weight: 700; }
+.pie__abajo a { display: inline-block; padding: 10px 0; }
+.pie__abajo p:last-child { opacity: .78; }
+
+/* ---------- Celular ---------- */
+@media (max-width: 960px) {
+  .barra { padding: 14px 0; }
+  .barra .marca span, .solo-ancho { display: none; }
+  .barra nav { gap: 18px; font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, ::before, ::after { transition: none !important; animation: none !important; }
+}

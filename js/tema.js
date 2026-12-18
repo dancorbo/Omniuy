@@ -22,8 +22,9 @@
       botones[i].setAttribute('aria-label', oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
     }
     // La barra del navegador del celular, del mismo color que la página
-    var color = document.querySelector('meta[name="theme-color"]');
-    if (color) color.setAttribute('content', oscuro ? '#0A0A0A' : '#F6F7F6');
+    // (la portada lo deja fijo en el verde de arriba: data-fijo)
+    var color = document.querySelector('meta[name="theme-color"]:not([data-fijo])');
+    if (color) color.setAttribute('content', oscuro ? '#05261F' : '#DDF4ED');
   }
 
   function cambiar() {

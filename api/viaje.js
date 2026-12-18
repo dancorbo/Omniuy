@@ -74,7 +74,8 @@ module.exports = function (req, res) {
   <title>${escapar(titulo)} · TeArrimo</title>
   <meta name="description" content="${escapar(descripcion)}">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#0A0A0A">
+  <meta name="theme-color" content="#DDF4ED" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#031A15" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_UY">
   <meta property="og:site_name" content="TeArrimo">
@@ -89,19 +90,22 @@ module.exports = function (req, res) {
   <link rel="icon" href="/img/favicon.svg?v=5" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/img/icono-180.png?v=5">
   <style>
-    :root { --fondo:#F6F7F6; --tarjeta:#FFFFFF; --texto:#111312; --suave:#5A625D; --acento:#49DFB7; --borde:rgba(17,19,18,.10);
-            --fuente:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color-scheme:light; }
+    /* Los colores Jade del resto de la web (css/comun.css) */
+    @font-face { font-family:Jakarta; src:url(/fuentes/PlusJakartaSans.woff2) format("woff2"); font-weight:200 800; font-display:swap; }
+    :root { --fondo:#DDF4ED; --tarjeta:#F4FBF8; --texto:#05261F; --suave:#2C564C; --boton:#05261F; --boton-texto:#DDF4ED;
+            --borde:rgba(5,38,31,.12); --fuente:Jakarta,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color-scheme:light; }
     @media (prefers-color-scheme: dark) {
-      :root { --fondo:#0A0A0A; --tarjeta:#18181A; --texto:#EDEFEE; --suave:#A1A8A4; --borde:rgba(255,255,255,.09); color-scheme:dark; }
+      :root { --fondo:#031A15; --tarjeta:#05261F; --texto:#DDF4ED; --suave:#A9D3C7; --boton:#8CDCC9; --boton-texto:#05261F;
+              --borde:rgba(221,244,237,.12); color-scheme:dark; }
     }
     * { box-sizing:border-box; }
     body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px 16px;
            background:var(--fondo); color:var(--texto); font-family:var(--fuente); }
-    main { width:100%; max-width:440px; background:var(--tarjeta); border:1.5px solid color-mix(in srgb, var(--acento) 70%, transparent);
-           border-radius:22px; padding:26px 22px 22px; }
-    .marca { display:flex; align-items:center; gap:10px; font-weight:800; font-size:20px; margin-bottom:22px; }
+    main { width:100%; max-width:440px; background:var(--tarjeta); border-radius:28px; padding:28px 24px 24px;
+           box-shadow:0 18px 40px -24px rgba(5,38,31,.45); }
+    .marca { display:flex; align-items:center; gap:10px; font-weight:800; font-size:21px; letter-spacing:-.03em; margin-bottom:24px; }
     .marca img { width:36px; height:36px; border-radius:10px; }
-    h1 { font-size:15px; font-weight:600; color:var(--suave); margin:0 0 14px; }
+    h1 { font-size:26px; font-weight:800; letter-spacing:-.03em; line-height:1.1; margin:0 0 20px; }
     .tramo { display:flex; gap:12px; }
     .linea { display:flex; flex-direction:column; align-items:center; width:14px; }
     .punto { width:14px; height:14px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px var(--borde); flex:none; }
@@ -111,8 +115,8 @@ module.exports = function (req, res) {
     .lugar small { display:block; font-size:12px; color:var(--suave); }
     .lugar span { display:block; font-weight:700; font-size:17px; margin:1px 0 14px; }
     .extra { font-size:14px; color:var(--suave); margin:2px 0 0 26px; }
-    .boton { display:block; text-align:center; text-decoration:none; margin-top:22px; padding:14px; border-radius:999px;
-             background:var(--acento); color:#0A0A0A; font-weight:700; font-size:16px; }
+    .boton { display:block; text-align:center; text-decoration:none; margin-top:24px; padding:17px; border-radius:999px;
+             background:var(--boton); color:var(--boton-texto); font-weight:800; font-size:16px; }
     .nota { text-align:center; font-size:13px; color:var(--suave); margin:12px 0 0; }
     .nota a { color:inherit; }
   </style>

@@ -1,25 +1,29 @@
-/* Los mismos colores que la página (css/estilos.css) y la app (ui/theme/Color.kt): turquesa #49DFB7, letras verdes
-   #007A6A en claro, superficies neutras y, como en la app, SIN borde verde en tarjetas y botones: una línea casi
-   invisible y sombra (pedido del usuario 2026-12-06). El modo lo comparte con la página (data-theme, js/tema-inicio.js) */
+/* Los mismos colores Jade que el resto de la web (css/comun.css): verde muy claro de fondo, letras verde noche y
+   botones redondos rellenos; en oscuro, al revés. Como en la app, SIN borde verde en tarjetas: una línea casi
+   invisible y sombra (pedido del usuario 2026-12-06). El modo lo comparte con la web (data-theme, js/tema-inicio.js).
+   Los dibujos del mapa (paradas, recorridos, ómnibus) siguen con los colores de la app. */
+@font-face { font-family: Jakarta; src: url(/fuentes/PlusJakartaSans.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
 :root {
-  --verde: #49DFB7; --verde-oscuro: #007A6A;
-  --fondo: #F6F7F6; --panel: #FFFFFF; --texto: #111312; --suave: #5A625D;
-  --borde: rgba(17, 19, 18, .10); --linea: rgba(17, 19, 18, .10);
-  --sombra: 0 12px 32px -16px rgba(17, 19, 18, .28);
-  --fuente: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --verde: #3FC0A6; --verde-oscuro: #0C6B5B; --boton: #05261F; --boton-texto: #DDF4ED;
+  --fondo: #DDF4ED; --panel: #F4FBF8; --texto: #05261F; --suave: #2C564C;
+  --borde: rgba(5, 38, 31, .12); --linea: rgba(5, 38, 31, .12);
+  --sombra: 0 14px 34px -18px rgba(5, 38, 31, .38);
+  --fuente: Jakarta, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --fondo: #0A0A0A; --panel: #18181A; --texto: #EDEFEE; --suave: #A1A8A4;
-    --borde: rgba(255, 255, 255, .09); --linea: rgba(255, 255, 255, .09);
-    --sombra: 0 12px 32px -16px rgba(0, 0, 0, .7); color-scheme: dark;
+    --verde: #8CDCC9; --boton: #8CDCC9; --boton-texto: #05261F;
+    --fondo: #031A15; --panel: #05261F; --texto: #DDF4ED; --suave: #A9D3C7;
+    --borde: rgba(221, 244, 237, .12); --linea: rgba(221, 244, 237, .12);
+    --sombra: 0 14px 34px -18px rgba(0, 0, 0, .75); color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --fondo: #0A0A0A; --panel: #18181A; --texto: #EDEFEE; --suave: #A1A8A4;
-  --borde: rgba(255, 255, 255, .09); --linea: rgba(255, 255, 255, .09);
-  --sombra: 0 12px 32px -16px rgba(0, 0, 0, .7); color-scheme: dark;
+  --verde: #8CDCC9; --boton: #8CDCC9; --boton-texto: #05261F;
+  --fondo: #031A15; --panel: #05261F; --texto: #DDF4ED; --suave: #A9D3C7;
+  --borde: rgba(221, 244, 237, .12); --linea: rgba(221, 244, 237, .12);
+  --sombra: 0 14px 34px -18px rgba(0, 0, 0, .75); color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--fondo); color: var(--texto); font-family: var(--fuente); }
@@ -35,13 +39,10 @@ button { font-family: inherit; }
   border-bottom: 1px solid var(--linea);
 }
 /* Logo, botón sol/luna y «Bajá la app» como en la barra de la página */
-.logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.2rem; letter-spacing: -.01em; color: var(--texto); text-decoration: none; }
+.logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.25rem; letter-spacing: -.03em; color: var(--texto); text-decoration: none; }
 .logo img { width: 34px; height: 34px; border-radius: 10px; }
-.logo b { color: var(--verde-oscuro); font-weight: inherit; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .logo b { color: var(--verde); } }
-:root[data-theme="dark"] .logo b { color: var(--verde); }
 .barra .acciones { display: flex; gap: 8px; align-items: center; }
-.boton-app { display: inline-flex; align-items: center; background: var(--verde); color: #0A0A0A; border: 0; border-radius: 12px; padding: 9px 16px; font-weight: 700; cursor: pointer; text-decoration: none; font-size: .92rem; box-shadow: 0 12px 28px -12px var(--verde); }
+.boton-app { display: inline-flex; align-items: center; background: var(--boton); color: var(--boton-texto); border: 0; border-radius: 99px; padding: 10px 18px; font-weight: 700; cursor: pointer; text-decoration: none; font-size: .92rem;  }
 .boton-app:active, .boton-tema:active { transform: scale(.96); }
 .boton-app { white-space: nowrap; }
 /* Celulares angostos: logo, sol/luna, ajustes y «Bajá la app» en un renglón */
@@ -191,7 +192,7 @@ button { font-family: inherit; }
 }
 .boton-cancelar[hidden] { display: none; }
 .boton-cancelar:active, .boton-buscar:active { transform: scale(.98); }
-.boton-buscar { width: 100%; margin-top: 12px; border: 0; border-radius: 16px; padding: 12px; background: var(--verde); color: #0A0A0A; font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; }
+.boton-buscar { width: 100%; margin-top: 12px; border: 0; border-radius: 99px; padding: 14px; background: var(--boton); color: var(--boton-texto); font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; }
 .sugerencias { position: absolute; left: 0; right: 46px; z-index: 3; margin: 0; padding: 6px; list-style: none; background: var(--panel); border: 1px solid var(--linea); border-radius: 14px; box-shadow: var(--sombra); max-height: 320px; overflow-y: auto; }
 .sugerencias li { display: flex; gap: 10px; align-items: flex-start; padding: 9px 10px; border-radius: 10px; cursor: pointer; font-size: 14px; }
 .sugerencias li:hover { background: color-mix(in srgb, var(--verde) 12%, transparent); }
@@ -250,7 +251,7 @@ button { font-family: inherit; }
 .encabezado-linea { display: flex; align-items: center; gap: 10px; margin: 2px 0 10px; font-size: 17px; }
 .sentidos { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .pildora-sentido { border: 1px solid var(--linea); background: var(--panel); color: var(--texto); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
-.pildora-sentido.elegida { background: var(--verde); border-color: var(--verde); color: #0A0A0A; }
+.pildora-sentido.elegida { background: var(--boton); border-color: var(--boton); color: var(--boton-texto); }
 .paradas-linea { list-style: none; margin: 0; padding: 0; position: relative; }
 .paradas-linea::before { content: ""; position: absolute; left: 10px; top: 14px; bottom: 14px; border-left: 4px solid var(--color-linea); }
 .fila-parada-linea { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; font-size: 13.5px; color: inherit; background: transparent; border: 0; padding: 7px 2px; cursor: pointer; }

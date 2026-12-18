@@ -1,0 +1,35 @@
+/* =====================================================================
+   TEARRIMO · PÁGINAS DE TEXTOS (/privacidad/, /legal/, /datos/)
+   Va después de css/comun.css. Letra grande y renglones cortos para leer cómodo.
+   ===================================================================== */
+.cabeza { padding: 56px 0 64px; }
+.cabeza h1 { font-size: clamp(44px, 7vw, 92px); max-width: 14ch; }
+.fecha { margin-top: 22px; color: var(--suave); font-weight: 600; font-size: 15px; }
+
+/* Las tres páginas, a un toque (la que se está leyendo, rellena) */
+.hermanas { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 40px; }
+.hermanas a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 99px; font-weight: 700; font-size: 15px; text-decoration: none; box-shadow: inset 0 0 0 1.5px var(--linea); transition: background-color .2s; }
+.hermanas a:hover { background: var(--novedades); }
+.hermanas a[aria-current="page"] { background: var(--boton); color: var(--boton-texto); box-shadow: none; }
+
+.texto { padding-bottom: 120px; }
+.texto > * { max-width: 68ch; }
+.resumen { max-width: 760px; margin-bottom: 24px; padding: 30px 32px; border-radius: 28px; background: var(--novedades); font-size: 19px; line-height: 1.55; }
+.texto h2 { margin: 64px 0 16px; font-size: clamp(26px, 3vw, 34px); max-width: 28ch; letter-spacing: -.025em; }
+.texto p, .texto li { line-height: 1.7; }
+.texto p + p { margin-top: 14px; }
+.texto ul { display: grid; gap: 12px; margin: 16px 0; }
+.texto li { position: relative; padding-left: 26px; }
+.texto li::before { content: ""; position: absolute; left: 4px; top: .72em; width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .45; }
+.texto strong { font-weight: 800; }
+.texto a { font-weight: 700; overflow-wrap: anywhere; }
+
+@media (max-width: 960px) {
+  .cabeza { padding: 32px 0 44px; }
+  .hermanas { margin-bottom: 28px; }
+  .hermanas { flex-wrap: nowrap; gap: 6px; }
+  .hermanas a { padding: 0 13px; font-size: 13.5px; white-space: nowrap; }
+  .resumen { padding: 24px; font-size: 17px; border-radius: 22px; }
+  .texto { padding-bottom: 84px; }
+  .texto h2 { margin-top: 48px; }
+}
