@@ -122,7 +122,7 @@ window.OMNIUY = {
             items: [
         { titulo: "Suburbanas en vivo", texto: "Las líneas suburbanas a Canelones y San José (COPSA, CITA, Casanova y más) ahora también en vivo: en el mapa, en tu parada y en el recorrido de la línea." },
         { titulo: "Conocé cada ómnibus", texto: "Tocá un ómnibus en el mapa y mirá a dónde va, su número de coche y empresa, y si tiene piso bajo o elevador, aire acondicionado o es eléctrico." },
-        { titulo: "Ómnibus en vivo más completos", texto: "La parada ahora también te muestra el ómnibus que todavía no dio la vuelta en la terminal." },
+        { titulo: "Ómnibus en vivo más completos", texto: "Si tu parada está cerca de la terminal, ahora también ves el ómnibus que llega, da la vuelta y pasa por ella." },
         { titulo: "¿Preferís ir en auto?", texto: "En «Cómo llegar» pedí un taxi, un Uber o un Cabify a un toque." },
         { titulo: "Recargá tu tarjeta STM", texto: "Debajo de Actualizar saldo tenés un botón que te lleva directo a la recarga oficial de la Intendencia." },
         { titulo: "Un mapa más claro de leer", texto: "Las calles ahora tienen tonos gris azulados, tanto en modo oscuro como en claro, y sus nombres se leen mejor." },
@@ -136,9 +136,9 @@ window.OMNIUY = {
       preguntas: [
         { pregunta: "¿TeArrimo es gratis?", respuesta: "Sí: el mapa, los horarios, el tiempo real, cómo llegar y el aviso para bajarte son gratis, siempre. Premium es opcional y suma el saldo de tu tarjeta STM, widgets y más." },
         { pregunta: "¿Tiene anuncios?", respuesta: "No, y no va a tener. TeArrimo no muestra anuncios en ninguna versión, ni en la gratis ni en Premium." },
-        { pregunta: "¿Qué hacen con mis datos?", respuesta: "Nada: TeArrimo no tiene cuentas, anuncios ni rastreo, y no guarda tus datos en servidores propios. Tus favoritos, viajes y el saldo de tu tarjeta STM quedan en tu celular (y en la copia de seguridad de tu cuenta de Google, si la tenés activada), y tu ubicación no se envía a nuestros servidores: el tiempo real pide solo líneas y paradas. Solo si compartís un viaje que sale de tu ubicación, el enlace lleva la parada más cercana (o, si no hay ninguna a menos de 1 km, tu ubicación redondeada a unos 100 metros). Todo el detalle está en la Política de privacidad, al pie de esta página." },
+        { pregunta: "¿Qué hacen con mis datos?", respuesta: "Nada: TeArrimo no tiene cuentas, anuncios ni rastreo. Lo que guardás queda en tu celular y tu ubicación no se manda a nuestros servidores. El detalle está en la Política de privacidad, al pie de esta página." },
         { pregunta: "¿Funciona fuera de Montevideo?", respuesta: "En el área metropolitana, sí: además de las líneas urbanas de Montevideo, tiene las líneas suburbanas, con sus horarios y sus ómnibus en vivo. Las líneas locales dentro de Canelones (por ejemplo A1 o T1) y el resto del país, por ahora no." },
-        { pregunta: "¿Puedo ver el saldo de mi tarjeta STM?", respuesta: "Sí, con Premium: ves el saldo y los últimos movimientos de tus tarjetas STM sin entrar cada vez a STM en línea, en la app y en un widget de la pantalla de inicio. Y con un toque vas directo a la recarga oficial de la Intendencia." },
+        { pregunta: "¿Puedo ver el saldo de mi tarjeta STM?", respuesta: "Sí, con Premium, en la app y en un widget. Y con un toque vas directo a la recarga oficial de la Intendencia." },
         { pregunta: "¿Cómo cancelo Premium?", respuesta: "Cuando quieras, desde Google Play (tu foto › Pagos y suscripciones › Suscripciones › TeArrimo) o desde la app, en la pantalla de Premium › «Administrar o cancelar la suscripción». Si estás en el mes gratis y cancelás antes de que termine, no se te cobra nada. Ojo: desinstalar la app no cancela la suscripción." },
         { pregunta: "¿Hay versión para iPhone?", respuesta: "Por ahora no: TeArrimo es solo para Android." },
       ],
