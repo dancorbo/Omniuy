@@ -1,5 +1,5 @@
 // Escribe adentro de index.html los textos y las listas de config.js, para que Google (y quien entre sin JavaScript)
-// lea la página completa de entrada. En el navegador, js/main.js usa las MISMAS plantillas (js/plantillas.js).
+// lea la página completa de entrada. Cómo se dibuja cada lista está en js/plantillas.js.
 //
 // Correrlo después de cambiar config.js (desde la carpeta de la web):
 //   node herramientas/armar-html.mjs              → actualiza index.html
@@ -8,7 +8,7 @@
 // Qué toca en index.html (y nada más):
 //   • el texto de cada elemento con data-t="…" (los de config.js › textos);
 //   • lo que está entre <!--auto--> y <!--/auto--> adentro de cada lista (id="lista-…"), de los correos y los créditos;
-//   • data-version, data-version-linea, la sección «Se viene» y la ficha para Google (datos estructurados).
+//   • data-version, la sección «Se viene» y la ficha para Google (datos estructurados).
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -57,26 +57,19 @@ html = html.replace(/(<([a-z0-9]+)\b[^>]*\bdata-t="([^"]+)"[^>]*>)([^<]*)(<\/\2>
   return valor != null && valor !== '' ? abre + P.esc(valor) + cierra : todo;
 });
 
-// 2. Versión: «Pre-alfa 0.6.2» y, debajo de los botones, «Gratis en Google Play» (como lo pone js/main.js)
+// 2. Versión: «Versión 0.6.5» en el pie
 const v = C.version || {};
 const textoVersion = (v.etiqueta ? v.etiqueta + ' ' : '') + v.numero;
 html = html.replace(/(<[a-z]+\b[^>]*\bdata-version(?![\w-])[^>]*>)[^<]*/g, (_, abre) => abre + P.esc(textoVersion));
-const descargaActiva = !C.descarga || C.descarga.habilitada !== false;
 const enPlay = C.googlePlay && C.googlePlay.disponible && C.googlePlay.enlace;
-if (!descargaActiva) {
-  const linea = enPlay ? 'Gratis en Google Play' : 'Descargas pausadas';
-  html = html.replace(/(<[a-z]+\b[^>]*\bdata-version-linea\b[^>]*>)[^<]*/g, (_, abre) => abre + linea);
-}
 
-// 3. Listas, correos y créditos
+// 3. Listas y correos
 for (const lista of P.LISTAS) ponerEntreMarcas('id="' + lista.id + '"', P.htmlDeLista(lista, C), lista.id);
 ponerEntreMarcas('data-emails', P.htmlDeEmails(C), 'los correos');
-ponerEntreMarcas('data-creditos', P.htmlDeCreditos(C), 'los créditos');
 
-// 4. «Se viene»: sin novedades próximas, la sección y el aviso de arriba no se ven
+// 4. «Se viene»: sin novedades próximas, la sección no se ve
 const seViene = T.seViene || {};
 esconder('<section\\b[^>]*\\bid="se-viene"', !(Array.isArray(seViene.items) && seViene.items.length), 'la sección «Se viene»');
-esconder('<a\\b[^>]*\\bdata-aviso-se-viene', !seViene.aviso, 'el aviso de «Se viene»');
 
 // 5. Ficha para Google (datos estructurados): qué es TeArrimo, que es una app Android gratis y dónde se baja
 const sitio = 'https://www.tearrimo.app/';

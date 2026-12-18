@@ -11,48 +11,26 @@ Cada cambio que llega a `main` se publica solo.
 
 | Quiero cambiar…                        | Archivo                                   |
 |----------------------------------------|-------------------------------------------|
-| Textos, versión, fecha, colores, email | `config.js`                               |
+| Textos, versión, precios, email        | `config.js` y después `node herramientas/armar-html.mjs` |
+| Colores de la portada                  | `css/portada.css`                         |
 | Logo                                   | `img/logo.svg` y `img/favicon.svg`        |
-| Capturas de pantalla                   | `img/capturas/` (ver nombres abajo)       |
+| Capturas de pantalla                   | `img/app/` (nombres en `config.js`)       |
 | Vista previa al compartir en WhatsApp  | `img/og-imagen.png` (1200×630) y las etiquetas `og:` de `index.html` |
 
-### Nombres de las capturas
-
-Subilas a `img/capturas/` con estos nombres (o cambiá los nombres en `config.js`):
-
-- `portada.webp`: la que aparece dentro del celular, arriba de todo
-- `captura-1.webp` a `captura-5.webp`: el carrusel
-
-Pueden ser .png o .jpg también: solo cambiá el nombre en `config.js`.
-Cuidá que no aparezcan datos personales (tu ubicación, Casa, Trabajo).
-
-Mientras no existan, la web muestra un recuadro de reemplazo.
-
-## El APK
-
-El botón «Descargar APK» siempre apunta a:
-
-```
-https://github.com/dancorbo/Omniuy/releases/latest/download/omniuy.apk
-```
-
-Para que funcione:
-
-1. El archivo del Release se tiene que llamar **exactamente** `omniuy.apk`.
-2. El Release **no** tiene que estar marcado como *pre-release* (GitHub los ignora al buscar «el último»).
-3. El repositorio tiene que ser **público**.
-
-La versión, la fecha y el peso que se ven en la web se leen solos del último Release.
-Si no se puede leer, se usan los datos de `config.js`.
+Las capturas de la vidriera miden 680×1324. Cuidá que no aparezcan datos personales (tu ubicación, Casa, Trabajo).
 
 ## Estructura
 
 ```
 index.html        Página
 config.js         Textos y datos
-css/estilos.css   Diseño
-js/main.js        Armado de secciones y animaciones
-img/              Logo, favicon, imagen para compartir y capturas
+css/portada.css   Diseño de la portada
+css/estilos.css   Diseño de las páginas de textos (legal, privacidad, datos)
+js/portada.js     Lo que se mueve en la portada: los celulares, el 62 y el precio
+js/paradas-62.js  Las paradas del 62
+js/plantillas.js  Cómo se escribe cada lista adentro de index.html
+fuentes/          La letra (Plus Jakarta Sans)
+img/              Logo, favicon, imagen para compartir y capturas (img/app/)
 .nojekyll         Solo se usa si algún día se publica en GitHub Pages
 ```
 
