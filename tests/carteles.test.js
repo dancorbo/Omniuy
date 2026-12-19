@@ -58,3 +58,26 @@ test('la punta de la chapita sale para el lado que va', async () => {
   assert.equal(gradosDelDibujo(358), 0);
   assert.equal(gradosDelDibujo(undefined), '');
 });
+
+test('al encuadrar una línea, los nombres de las puntas no quedan bajo el botón ni cortados', async () => {
+  const { margenesParaCarteles } = await cargar();
+  // La 151 en un celular de 375×812: Portones caía debajo del botón de ubicación
+  const datos = {
+    caja: [[-56.29, -34.91], [-56.09, -34.79]], ancho: 375, alto: 812, zoomMaximo: 15,
+    margenes: { top: 80, bottom: 414, left: 32, right: 32 }, zona: { left: 0, right: 375, top: 55, bottom: 422 },
+  };
+  const boton = { left: 305, right: 357, top: 326, bottom: 378 };
+  const carteles = [{ punto: [-56.29, -34.80], ancho: 132 }, { punto: [-56.09, -34.88], ancho: 76 }];
+  const m = margenesParaCarteles({ ...datos, carteles, tapados: [boton] });
+  const merc = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / (2 * Math.PI);
+  const [w, h] = [375 - m.left - m.right, 812 - m.top - m.bottom];
+  const escala = Math.min(w / (0.2 / 360), h / (merc(-34.79) - merc(-34.91)));
+  for (const { punto, ancho } of carteles) {
+    const x = m.left + w / 2 + ((punto[0] + 56.19) / 360) * escala;
+    const y = m.top + h / 2 - (merc(punto[1]) - (merc(-34.79) + merc(-34.91)) / 2) * escala + 20;
+    assert.ok(x - ancho / 2 >= 0 && x + ancho / 2 <= 375 && y - 12 >= 55 && y + 12 <= 422);
+    assert.ok(x + ancho / 2 < boton.left || y + 12 < boton.top || y - 12 > boton.bottom);
+  }
+  // Si nada molesta, el encuadre no cambia
+  assert.deepEqual(margenesParaCarteles({ ...datos, carteles: [] }), datos.margenes);
+});

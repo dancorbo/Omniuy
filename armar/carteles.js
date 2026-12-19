@@ -131,3 +131,40 @@ export function verticesDeLaPunta(mitadX, mitadY, radio, grados) {
     [ux * base + uy * MEDIA_BASE, uy * base - ux * MEDIA_BASE],
   ];
 }
+
+const ALTO_CARTEL = 24;
+const CORRIDO_CARTEL = 20; // el centro del cartel queda así de abajo de la punta (icon-offset de la capa 'carteles')
+const AIRE_CARTEL = 6;
+const enMercator = ([lon, lat]) => [(lon + 180) / 360,
+  (1 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / Math.PI) / 2];
+
+/**
+ * Los márgenes para encuadrar [caja] ([[oeste, sur], [este, norte]]) sin que los [carteles] ({punto, ancho}) se salgan de
+ * la [zona] libre ni queden debajo de los [tapados] (los botones; todos {left, top, right, bottom} en la pantalla).
+ * Parte de [margenes] y les suma lo que haga falta, quedándose con el que deja la línea más grande.
+ */
+export function margenesParaCarteles({ caja, carteles, margenes, zona, tapados = [], ancho, alto, zoomMaximo }) {
+  const [x0, y1] = enMercator(caja[0]);
+  const [x1, y0] = enMercator(caja[1]);
+  const puntos = carteles.map((c) => [...enMercator(c.punto), c.ancho / 2 + AIRE_CARTEL]);
+  const medio = ALTO_CARTEL / 2 + AIRE_CARTEL;
+  const pasos = [0, 16, 32, 48, 64, 80, 96, 112];
+  let mejor = null;
+  for (const abajo of pasos) for (const izquierda of pasos) for (const derecha of pasos) {
+    const m = { top: margenes.top, bottom: margenes.bottom + abajo, left: margenes.left + izquierda, right: margenes.right + derecha };
+    const w = ancho - m.left - m.right;
+    const h = alto - m.top - m.bottom;
+    if (w < 60 || h < 60) continue;
+    const escala = Math.min(w / (x1 - x0 || 1e-12), h / (y1 - y0 || 1e-12), 512 * 2 ** zoomMaximo);
+    const tapadosAhora = puntos.filter(([px, py, mitad]) => {
+      const x = m.left + w / 2 + (px - (x0 + x1) / 2) * escala;
+      const y = m.top + h / 2 + (py - (y0 + y1) / 2) * escala + CORRIDO_CARTEL;
+      return x - mitad < zona.left || x + mitad > zona.right || y - medio < zona.top || y + medio > zona.bottom
+        || tapados.some((t) => x + mitad > t.left && x - mitad < t.right && y + medio > t.top && y - medio < t.bottom);
+    }).length;
+    const puntaje = [tapadosAhora, -escala, abajo + izquierda + derecha];
+    const i = mejor ? puntaje.findIndex((v, k) => v !== mejor.puntaje[k]) : 0;
+    if (!mejor || (i >= 0 && puntaje[i] < mejor.puntaje[i])) mejor = { puntaje, m };
+  }
+  return mejor ? mejor.m : margenes;
+}

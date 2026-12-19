@@ -3,9 +3,10 @@
 import {
   mapa, mostrarEnPanel, alCargarEstilo, esc, elegirEnMapa, ponerBuses, soloLosDe, cadaTanto, avisar, textoCorto, verBus,
   agregarFlechas, agregarParadasEspeciales, paradaEspecial, ocultarParadas, ponerCarteles, oscuro,
+  LETRA_CARTEL, anchoDeCartel,
 } from './armar.js';
 import { pedir, cuandoEsteListo, estadoMotor, chapa, margenesMapa } from './viaje.js';
-import { colorEnMapa, bordeDeLinea, puntasDeLinea, ZOOM_DETALLE_LINEA } from './carteles.js';
+import { colorEnMapa, bordeDeLinea, puntasDeLinea, margenesParaCarteles, ZOOM_DETALLE_LINEA } from './carteles.js';
 
 const $ = (s) => document.querySelector(s);
 const LINEAS_POPULARES = 10;
@@ -280,12 +281,32 @@ function dibujarLinea(encuadrar = false) {
   ocultarParadas('linea', !!lineaAbierta);
   // Cómo se llaman sus puntas
   const l = lineaAbierta;
-  ponerCarteles('linea', l ? puntasDeLinea(sentidoElegido === -1 ? l.sentidos : [l.sentidos[sentidoElegido]], l.sentidos) : null);
+  const puntas = l ? puntasDeLinea(sentidoElegido === -1 ? l.sentidos : [l.sentidos[sentidoElegido]], l.sentidos) : null;
+  ponerCarteles('linea', puntas);
   if (!encuadrar || !datos.features.length) return;
   const todos = datos.features.flatMap((f) => (f.geometry.type === 'Point' ? [f.geometry.coordinates] : f.geometry.coordinates));
   const caja = todos.reduce((b, p) => [[Math.min(b[0][0], p[0]), Math.min(b[0][1], p[1])], [Math.max(b[1][0], p[0]), Math.max(b[1][1], p[1])]],
     [[todos[0][0], todos[0][1]], [todos[0][0], todos[0][1]]]);
-  mapa.fitBounds(caja, { padding: margenesMapa(), maxZoom: 15, duration: 600 });
+  mapa.fitBounds(caja, { padding: margenesConPuntas(caja, puntas), maxZoom: ZOOM_MAXIMO_LINEA, duration: 600 });
+}
+
+// Los nombres de las puntas tienen que leerse enteros: ni cortados por el borde ni debajo del panel o del botón de ubicación
+const ZOOM_MAXIMO_LINEA = 15;
+function margenesConPuntas(caja, puntas) {
+  const margenes = margenesMapa();
+  const panel = $('#panel').getBoundingClientRect();
+  const celular = innerWidth <= 760;
+  const c = document.createElement('canvas').getContext('2d');
+  c.font = LETRA_CARTEL;
+  return margenesParaCarteles({
+    caja, margenes, zoomMaximo: ZOOM_MAXIMO_LINEA, ancho: innerWidth, alto: innerHeight,
+    carteles: puntas.map((p) => ({ punto: p.punto, ancho: anchoDeCartel(c, p.texto) })),
+    zona: {
+      left: celular ? 0 : panel.right, right: innerWidth,
+      top: document.querySelector('header').getBoundingClientRect().bottom, bottom: celular ? panel.top : innerHeight,
+    },
+    tapados: [...document.querySelectorAll('#centrar, .maplibregl-ctrl-attrib')].map((e) => e.getBoundingClientRect()),
+  });
 }
 
 // #linea=100 abre esa línea (para probar sin tocar)

@@ -706,11 +706,10 @@ mapa.on('styleimagemissing', (e) => {
     // Una píldora blanca o negra según el tema, con borde gris
     const oscuroCartel = e.id[7] === '1';
     const texto = e.id.slice(9);
-    const letra = '700 12.5px Jakarta, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
     lienzo = document.createElement('canvas');
     const c = lienzo.getContext('2d');
-    c.font = letra;
-    const an = Math.ceil(Math.max(c.measureText(texto).width + 20, 34));
+    c.font = LETRA_CARTEL;
+    const an = anchoDeCartel(c, texto);
     const al = 24;
     lienzo.width = an * d; lienzo.height = al * d;
     c.scale(d, d);
@@ -719,7 +718,7 @@ mapa.on('styleimagemissing', (e) => {
     c.fillStyle = oscuroCartel ? '#1E1F1F' : '#FFFFFF';
     c.beginPath(); c.roundRect(1.5, 1.5, an - 3, al - 3, al / 2 - 1.5); c.fill();
     c.fillStyle = oscuroCartel ? '#FFFFFF' : '#1A1A1A';
-    c.font = letra; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = LETRA_CARTEL; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText(texto, an / 2, al / 2 + 0.5);
   } else if (e.id.startsWith('poste|')) {
     const [, cartel, borde, oscuroTxt, elegidaTxt] = e.id.split('|');
@@ -822,6 +821,8 @@ function paradaEspecial(lon, lat, colorLinea, papel = null) {
 
 // ---------- Carteles: las puntas de la línea entera y el número de las otras opciones ----------
 // Cada parte pone los suyos ({punto, texto, centrado, opcion}); con una línea abierta se ven solo los de ella
+const LETRA_CARTEL = '700 12.5px Jakarta, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const anchoDeCartel = (c, texto) => Math.ceil(Math.max(c.measureText(texto).width + 20, 34)); // con c.font = LETRA_CARTEL
 const cartelesPorDueno = new Map();
 function geojsonCarteles() {
   const lista = cartelesPorDueno.get('linea') || cartelesPorDueno.get('viaje') || [];
@@ -998,4 +999,5 @@ export {
   nombreDeParada, paradasPorId, abrirParada, elegirEnMapa, ponerEnVivoParada, ponerBuses, soloLosDe, cadaTanto,
   textoCorto, textoMinutosBus, verBus, ajustes,
   agregarFlechas, agregarParadasEspeciales, paradaEspecial, ocultarParadas, ponerCarteles, oscuro,
+  LETRA_CARTEL, anchoDeCartel,
 };
