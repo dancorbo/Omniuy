@@ -44,6 +44,16 @@
       plantilla: function (v, i) { return '<div class="fondo fondo-' + esc(v.fondo) + (i ? '' : ' es-actual') + '"></div>'; }
     },
     {
+      // La palabra gigante de atrás del celular (adorno: la lista va con aria-hidden). Va en dos mitades, una asomando a
+      // cada lado: entera, el celular le tapaba las letras del medio
+      id: 'lista-palabras', datos: function (C) { return C.textos.vidriera; },
+      plantilla: function (v, i) {
+        var p = String(v.palabra || ''), mitad = Math.ceil(p.length / 2);
+        return '<div class="palabra' + (i ? '' : ' es-actual') + '" data-mitad="' + mitad + '"><span>' + esc(p.slice(0, mitad)) +
+          '</span><span>' + esc(p.slice(mitad)) + '</span></div>';
+      }
+    },
+    {
       id: 'lista-celulares', datos: function (C) { return C.textos.vidriera; },
       plantilla: function (v, i) {
         return '<div class="muestra ' + (['es-actual', 'es-proxima'][i] || 'es-lejana') + '"><div class="celular">' +

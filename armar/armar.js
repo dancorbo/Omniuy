@@ -1,6 +1,7 @@
 // Armá tu viaje (local): la página con el mapa de la app y el panel.
 import { pedir, cuandoEsteListo, estadoMotor } from './trabajador.js';
 import { BASE_MOTOR } from './donde.js';
+import { grisDeLinea, gradosDelDibujo, verticesDeLaPunta, LARGO_PUNTA, ZOOM_DETALLE_LINEA } from './carteles.js';
 
 // Para la tarea siguiente expone: `mapa`, `mostrarEnPanel(html, alVolver)`, `volverDelPanel()` y #contenido-panel.
 
@@ -57,6 +58,11 @@ $('#manija').onclick = () => {
 // data-theme) o, si no se eligió, el del celular
 const temaElegido = document.documentElement.getAttribute('data-theme');
 let oscuro = temaElegido ? temaElegido === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+// La barra del navegador, del color del panel (esta página va con sus propios colores: data-fijo en el meta)
+function pintarBarraDelNavegador() {
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', oscuro ? '#0D0D0E' : '#FFFFFF');
+}
+pintarBarraDelNavegador();
 
 // ---------- El mapa, con el estilo de la app ----------
 async function cargarEstilo(esOscuro) {
@@ -109,7 +115,7 @@ $('#botonTema').onclick = async () => {
   oscuro = nuevoOscuro;
   document.documentElement.setAttribute('data-theme', oscuro ? 'dark' : 'light');
   try { localStorage.setItem('tema', oscuro ? 'dark' : 'light'); } catch (e) { /* sin guardar: vale esta visita */ }
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', oscuro ? '#05261F' : '#DDF4ED');
+  pintarBarraDelNavegador();
   $('#botonTema').setAttribute('aria-label', oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
   estiloCargado = false;
   mapa.setStyle(estilo, { diff: false }); // sin diff: así siempre se dispara 'style.load'
@@ -277,6 +283,10 @@ mapa.on('click', (e) => {
     return;
   }
   if (globito) { cerrarGlobito(); return; }
+  // El número de otra opción de viaje: esa pasa a ser la de color (lo atiende viaje.js)
+  const cartel = mapa.getLayer('carteles') ? mapa.queryRenderedFeatures([[x - 6, y - 6], [x + 6, y + 6]], { layers: ['carteles'] })
+    .find((f) => f.properties.opcion !== undefined) : null;
+  if (cartel) { document.dispatchEvent(new CustomEvent('opcion-del-mapa', { detail: cartel.properties.opcion })); return; }
   // Las paradas (con una línea abierta, solo se ven las suyas)
   const capasParadas = ['paradas', 'paradas-poste', 'parada-elegida', 'parada-elegida-poste', 'linea-paradas-circulo',
     'linea-paradas-poste', 'viaje-paradas-circulo', 'viaje-paradas-poste'].filter((c) => mapa.getLayer(c) && mapa.getLayoutProperty(c, 'visibility') !== 'none');
@@ -405,9 +415,13 @@ const ajustes = { omnibusCerca: leerAjuste('omnibusCerca', true), omnibusEnMovim
   }
 }
 // Las capas de los ómnibus (de abajo hacia arriba) y desde qué zoom los de la zona llevan su rumbo
-const CAPAS_BUSES = ['buses-lejos', 'buses-cerca', 'buses'];
+const CAPAS_BUSES = ['buses-flecha', 'buses-lejos', 'buses-cerca', 'buses'];
 const ZOOM_TEXTO_CERCA = 14;
-function busesArriba() { CAPAS_BUSES.forEach((c) => { if (mapa.getLayer(c)) mapa.moveLayer(c); }); }
+// Los nombres de las puntas de una línea abierta van arriba de los ómnibus; el número de las otras opciones, debajo
+function busesArriba() {
+  const orden = cartelesPorDueno.has('linea') ? [...CAPAS_BUSES, 'carteles'] : ['carteles', ...CAPAS_BUSES];
+  orden.forEach((c) => { if (mapa.getLayer(c)) mapa.moveLayer(c); });
+}
 const tramos = new Map(); // número del ómnibus → { camino, metros, inicio, duracion }
 function metrosEntre(a, b) {
   const x = (b[0] - a[0]) * 111320 * Math.cos((a[1] * Math.PI) / 180);
@@ -529,16 +543,22 @@ function geojsonBuses(ahora = performance.now()) {
       const t = b.id != null ? tramos.get(b.id) : null;
       busesPorClave.set(String(clave), b);
       const elegido = String(clave) === claveElegida ? 1 : 0;
+      const grados = gradosDelDibujo(b.grados);
+      // Con la punta para el lado del texto, el texto se corre para no pisarla
+      const aLaDerecha = grados !== '' && grados >= 45 && grados <= 135 ? 0.4 : 0;
+      const paraAbajo = grados !== '' && grados >= 120 && grados <= 240 ? 0.4 : 0;
       features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: t ? puntoDelTramo(t, ahora) : [b.lon, b.lat] },
         properties: {
           linea: b.linea, clave: String(clave), elegido, cerca: !!b.cerca,
-          icono: `chapa|${b.linea}|${b.color}|${b.colorTexto}|${b.gris ? 1 : 0}|${elegido}`,
+          icono: `chapa|${b.linea}|${b.color}|${b.colorTexto}|${b.gris ? 1 : 0}|${elegido}|${grados}`,
+          // La línea entera de lejos: una flechita en vez de la chapita (salvo la del globito)
+          flecha: `flecha-bus|${grados}|${oscuro ? 1 : 0}`, deLejosFlecha: dueno === 'linea' && !elegido,
           texto: b.texto || '', tamano: b.chico ? 11 : 13,
           // Si dos chapitas se pisan, gana siempre la misma (la del globito primero, después por número de ómnibus): si
           // no, ganaba la que llegaba primero y al actualizar se turnaban, apareciendo y desapareciendo (2026-12-06)
           orden: elegido ? -1 : (typeof b.id === 'number' ? b.id : 1e9),
           ancla: b.alLado ? 'left' : 'top',
-          corrimiento: b.alLado ? [1.6 + b.linea.length * 0.32, 0] : [0, 1.15],
+          corrimiento: b.alLado ? [1.6 + b.linea.length * 0.32 + aLaDerecha, 0] : [0, 1.15 + paraAbajo],
         } });
     }
   }
@@ -595,10 +615,10 @@ function ponerBuses(dueno, lista) {
 document.addEventListener('visibilitychange', () => { if (document.hidden) tramos.clear(); });
 
 // La chapita de cada ómnibus (iconoChapaBus de la app): un rectángulo redondeado del color de su empresa con el número
-// de la línea, borde blanco, 22,4 de alto y al menos 1,7 veces más ancha. Se dibuja cuando el mapa la pide
+// de la línea, borde blanco, 22,4 de alto y al menos 1,7 veces más ancha, con una punta hacia donde va. Se dibuja cuando el mapa la pide
 mapa.on('styleimagemissing', (e) => {
   if (!e.id.startsWith('chapa|')) return;
-  const [, linea, color, colorTexto, gris, elegido] = e.id.split('|');
+  const [, linea, color, colorTexto, gris, elegido, grados] = e.id.split('|');
   const d = Math.max(2, Math.ceil(window.devicePixelRatio || 1));
   // El del globito abierto, con un borde verde grueso alrededor (conBordeVerde de la app)
   const verde = elegido === '1' ? 3.5 * d : 0;
@@ -608,25 +628,38 @@ mapa.on('styleimagemissing', (e) => {
   const medir = document.createElement('canvas').getContext('2d');
   medir.font = letra;
   const ancho = Math.ceil(Math.max(alto * 1.7, medir.measureText(linea).width + 2 * borde + 14.4 * d));
+  // Lugar para la punta, igual de los cuatro lados: así la chapita sigue centrada en el ómnibus
+  const margen = grados ? Math.ceil((LARGO_PUNTA + 1.5) * d) : 0;
   const lienzo = document.createElement('canvas');
-  lienzo.width = Math.ceil(ancho + 2 * verde);
-  lienzo.height = Math.ceil(alto + 2 * verde);
+  const w = Math.ceil(ancho + 2 * verde);
+  const h = Math.ceil(alto + 2 * verde);
+  lienzo.width = w + 2 * margen;
+  lienzo.height = h + 2 * margen;
   const c = lienzo.getContext('2d');
+  c.translate(margen, margen);
   const radio = 8.8 * d;
-  const redondeado = (x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
+  const redondeado = (x, y, an, al, r) => { c.beginPath(); c.roundRect(x, y, an, al, r); c.fill(); };
+  if (grados) {
+    c.fillStyle = c.strokeStyle = verde ? '#49DFB7' : '#ffffff';
+    c.lineJoin = 'round'; c.lineWidth = 1.2 * d;
+    c.beginPath();
+    verticesDeLaPunta(w / 2 / d, h / 2 / d, (radio + verde) / d, Number(grados))
+      .forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](w / 2 + x * d, h / 2 + y * d));
+    c.closePath(); c.fill(); c.stroke();
+  }
   if (verde) {
     c.fillStyle = '#49DFB7';
-    redondeado(0, 0, lienzo.width, lienzo.height, radio + verde);
+    redondeado(0, 0, w, h, radio + verde);
   }
   c.fillStyle = '#ffffff';
-  redondeado(verde, verde, lienzo.width - 2 * verde, lienzo.height - 2 * verde, radio);
+  redondeado(verde, verde, w - 2 * verde, h - 2 * verde, radio);
   c.fillStyle = gris === '1' ? '#9E9E9E' : color;
-  redondeado(verde + borde, verde + borde, lienzo.width - 2 * (verde + borde), lienzo.height - 2 * (verde + borde), radio - borde);
+  redondeado(verde + borde, verde + borde, w - 2 * (verde + borde), h - 2 * (verde + borde), radio - borde);
   c.fillStyle = gris === '1' ? '#ffffff' : colorTexto;
   c.font = letra;
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  c.fillText(linea, lienzo.width / 2, lienzo.height / 2 + 0.5 * d);
+  c.fillText(linea, w / 2, h / 2 + 0.5 * d);
   if (!mapa.hasImage(e.id)) mapa.addImage(e.id, c.getImageData(0, 0, lienzo.width, lienzo.height), { pixelRatio: d });
 });
 
@@ -652,6 +685,42 @@ mapa.on('styleimagemissing', (e) => {
     };
     trazo('#000000', 2.6 + 2 * 1.2);
     trazo('#ffffff', 2.6);
+  } else if (e.id.startsWith('flecha-bus|')) {
+    // Un ómnibus de la línea entera visto de lejos: flechita hacia donde va (un puntito si no se sabe)
+    const [, grados, oscuroTxt] = e.id.split('|');
+    const lado = 22;
+    lienzo = document.createElement('canvas');
+    lienzo.width = lienzo.height = lado * d;
+    const c = lienzo.getContext('2d');
+    c.scale(d, d); c.translate(lado / 2, lado / 2); c.lineJoin = 'round';
+    c.beginPath();
+    if (grados === '') c.arc(0, 0, 4.5, 0, 2 * Math.PI);
+    else {
+      c.rotate((Number(grados) * Math.PI) / 180);
+      c.moveTo(0, -6.5); c.lineTo(5.07, 5.53); c.lineTo(0, 2.93); c.lineTo(-5.07, 5.53); c.closePath();
+    }
+    const pintar = (color, grosor) => { c.fillStyle = c.strokeStyle = color; c.lineWidth = grosor; c.fill(); c.stroke(); };
+    pintar(oscuroTxt === '1' ? '#0C0C0C' : '#FFFFFF', 4.5);
+    pintar(oscuroTxt === '1' ? '#FFFFFF' : '#1A1A1A', 1);
+  } else if (e.id.startsWith('cartel|')) {
+    // Una píldora blanca o negra según el tema, con borde gris
+    const oscuroCartel = e.id[7] === '1';
+    const texto = e.id.slice(9);
+    const letra = '700 12.5px Jakarta, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+    lienzo = document.createElement('canvas');
+    const c = lienzo.getContext('2d');
+    c.font = letra;
+    const an = Math.ceil(Math.max(c.measureText(texto).width + 20, 34));
+    const al = 24;
+    lienzo.width = an * d; lienzo.height = al * d;
+    c.scale(d, d);
+    c.fillStyle = grisDeLinea(oscuroCartel);
+    c.beginPath(); c.roundRect(0, 0, an, al, al / 2); c.fill();
+    c.fillStyle = oscuroCartel ? '#1E1F1F' : '#FFFFFF';
+    c.beginPath(); c.roundRect(1.5, 1.5, an - 3, al - 3, al / 2 - 1.5); c.fill();
+    c.fillStyle = oscuroCartel ? '#FFFFFF' : '#1A1A1A';
+    c.font = letra; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(texto, an / 2, al / 2 + 0.5);
   } else if (e.id.startsWith('poste|')) {
     const [, cartel, borde, oscuroTxt, elegidaTxt] = e.id.split('|');
     const oscuroPoste = oscuroTxt === '1';
@@ -751,6 +820,37 @@ function paradaEspecial(lon, lat, colorLinea, papel = null) {
   };
 }
 
+// ---------- Carteles: las puntas de la línea entera y el número de las otras opciones ----------
+// Cada parte pone los suyos ({punto, texto, centrado, opcion}); con una línea abierta se ven solo los de ella
+const cartelesPorDueno = new Map();
+function geojsonCarteles() {
+  const lista = cartelesPorDueno.get('linea') || cartelesPorDueno.get('viaje') || [];
+  return { type: 'FeatureCollection', features: lista.map((c, i) => ({
+    type: 'Feature', geometry: { type: 'Point', coordinates: c.punto },
+    properties: { icono: `cartel|${oscuro ? 1 : 0}|${c.texto}`, orden: i, centrado: !!c.centrado, ...(c.opcion === undefined ? {} : { opcion: c.opcion }) },
+  })) };
+}
+function ponerCarteles(dueno, lista) {
+  if (lista) cartelesPorDueno.set(dueno, lista); else cartelesPorDueno.delete(dueno);
+  mapa.getSource('carteles')?.setData(geojsonCarteles());
+  busesArriba();
+}
+alCargarEstilo(() => {
+  if (mapa.getSource('carteles')) return;
+  mapa.addSource('carteles', { type: 'geojson', data: geojsonCarteles() });
+  mapa.addLayer({
+    id: 'carteles', type: 'symbol', source: 'carteles',
+    layout: {
+      'icon-image': ['get', 'icono'], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': ['get', 'orden'],
+      'icon-offset': ['case', ['get', 'centrado'], ['literal', [0, 0]], ['literal', [0, 20]]],
+    },
+  });
+});
+mapa.on('mousemove', 'carteles', (e) => {
+  if (e.features.some((f) => f.properties.opcion !== undefined)) mapa.getCanvas().style.cursor = 'pointer';
+});
+mapa.on('mouseleave', 'carteles', () => { mapa.getCanvas().style.cursor = ''; });
+
 // Las demás paradas se esconden mientras se ve un viaje o una línea (como la app); cada parte avisa con su nombre
 const ocultanParadas = new Set();
 function ocultarParadas(quien, si) {
@@ -787,9 +887,16 @@ alCargarEstilo(() => {
     layout: { 'icon-image': ['get', 'icono'], 'icon-allow-overlap': false, 'icon-padding': 1, 'symbol-sort-key': ['get', 'orden'], ...texto },
     paint: pintura,
   });
+  // La línea entera de lejos: sus ómnibus son flechitas (desde ZOOM_DETALLE_LINEA, chapitas)
+  const flechita = ['==', ['get', 'deLejosFlecha'], true];
+  mapa.addLayer({
+    id: 'buses-flecha', type: 'symbol', source: 'buses', filter: ['all', ['!', esCerca], flechita], maxzoom: ZOOM_DETALLE_LINEA,
+    layout: { 'icon-image': ['get', 'flecha'], 'icon-allow-overlap': true, 'icon-ignore-placement': true },
+  });
   // Los de una línea, un viaje o una parada: siempre todos (el tuyo y el que no alcanzás)
   mapa.addLayer({
-    id: 'buses', type: 'symbol', source: 'buses', filter: ['!', esCerca],
+    id: 'buses', type: 'symbol', source: 'buses',
+    filter: ['all', ['!', esCerca], ['any', ['!', flechita], ['>=', ['zoom'], ZOOM_DETALLE_LINEA]]],
     layout: { 'icon-image': ['get', 'icono'], 'icon-allow-overlap': true, 'icon-ignore-placement': true, ...texto },
     paint: pintura,
   });
@@ -890,5 +997,5 @@ export {
   mapa, mostrarEnPanel, volverDelPanel, alCargarEstilo, avisar, esc, ahoraEnMontevideo, obtenerUbicacion,
   nombreDeParada, paradasPorId, abrirParada, elegirEnMapa, ponerEnVivoParada, ponerBuses, soloLosDe, cadaTanto,
   textoCorto, textoMinutosBus, verBus, ajustes,
-  agregarFlechas, agregarParadasEspeciales, paradaEspecial, ocultarParadas,
+  agregarFlechas, agregarParadasEspeciales, paradaEspecial, ocultarParadas, ponerCarteles, oscuro,
 };

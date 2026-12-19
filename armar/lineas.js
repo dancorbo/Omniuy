@@ -2,9 +2,10 @@
 // frecuentes y la línea entera en el mapa (sus sentidos y sus paradas).
 import {
   mapa, mostrarEnPanel, alCargarEstilo, esc, elegirEnMapa, ponerBuses, soloLosDe, cadaTanto, avisar, textoCorto, verBus,
-  agregarFlechas, agregarParadasEspeciales, paradaEspecial, ocultarParadas,
+  agregarFlechas, agregarParadasEspeciales, paradaEspecial, ocultarParadas, ponerCarteles, oscuro,
 } from './armar.js';
-import { pedir, cuandoEsteListo, estadoMotor, chapa, oscurecer, margenesMapa } from './viaje.js';
+import { pedir, cuandoEsteListo, estadoMotor, chapa, margenesMapa } from './viaje.js';
+import { colorEnMapa, bordeDeLinea, puntasDeLinea, ZOOM_DETALLE_LINEA } from './carteles.js';
 
 const $ = (s) => document.querySelector(s);
 const LINEAS_POPULARES = 10;
@@ -226,14 +227,15 @@ function geojsonLinea() {
   if (!l) return { type: 'FeatureCollection', features };
   const sentidos = sentidoElegido === -1 ? l.sentidos : [l.sentidos[sentidoElegido]];
   const yaPuestas = new Set();
+  const color = colorEnMapa(l.color, oscuro);
   for (const s of sentidos) {
     for (const r of s.recorridos) {
-      features.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: r.puntos }, properties: { color: l.color, borde: oscurecer(l.color) } });
+      features.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: r.puntos }, properties: { color, borde: bordeDeLinea(l.color, oscuro) } });
       for (const p of r.paradas) {
         if (yaPuestas.has(p.id)) continue;
         yaPuestas.add(p.id);
         // Del color de la línea, como las paradas del medio de la app (y de cerca, el poste con el cartel de ese color)
-        const parada = paradaEspecial(p.lon, p.lat, l.color);
+        const parada = paradaEspecial(p.lon, p.lat, color);
         parada.properties.id = p.id;
         features.push(parada);
       }
@@ -259,7 +261,7 @@ function agregarCapasLinea() {
   }, antes);
   // Flechitas de sentido sobre el recorrido y sus paradas del color de la línea (como la app)
   agregarFlechas('linea-flechas', 'linea', ['==', ['geometry-type'], 'LineString']);
-  agregarParadasEspeciales('linea-paradas', 'linea', 12.5);
+  agregarParadasEspeciales('linea-paradas', 'linea', ZOOM_DETALLE_LINEA);
   // Al cambiar claro/oscuro las capas vuelven a nacer visibles: con una línea abierta, se esconden otra vez las demás
   if (lineaAbierta) dibujarLinea();
 }
@@ -271,11 +273,14 @@ function dibujarLinea(encuadrar = false) {
   if (fuente) fuente.setData(datos);
   // Mientras se ve una línea, el viaje se esconde (y vuelve al cerrarla)
   // Y las demás paradas también: solo se ven las de la línea (como la app; pedido del usuario 2026-12-06)
-  for (const capa of ['viaje-venida', 'viaje-caminata', 'viaje-borde', 'viaje-omnibus', 'viaje-puntos', 'viaje-flechas',
+  for (const capa of ['viaje-otras-borde', 'viaje-otras', 'viaje-venida', 'viaje-caminata', 'viaje-borde', 'viaje-omnibus', 'viaje-puntos', 'viaje-flechas',
     'viaje-paradas-circulo', 'viaje-paradas-poste']) {
     if (mapa.getLayer(capa)) mapa.setLayoutProperty(capa, 'visibility', lineaAbierta ? 'none' : 'visible');
   }
   ocultarParadas('linea', !!lineaAbierta);
+  // Cómo se llaman sus puntas
+  const l = lineaAbierta;
+  ponerCarteles('linea', l ? puntasDeLinea(sentidoElegido === -1 ? l.sentidos : [l.sentidos[sentidoElegido]], l.sentidos) : null);
   if (!encuadrar || !datos.features.length) return;
   const todos = datos.features.flatMap((f) => (f.geometry.type === 'Point' ? [f.geometry.coordinates] : f.geometry.coordinates));
   const caja = todos.reduce((b, p) => [[Math.min(b[0][0], p[0]), Math.min(b[0][1], p[1])], [Math.max(b[1][0], p[0]), Math.max(b[1][1], p[1])]],

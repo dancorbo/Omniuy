@@ -33,6 +33,12 @@
 .leyenda strong { display: block; font-size: clamp(30px, 3.5vw, 52px); line-height: 1.04; letter-spacing: -.04em; font-weight: 800; text-wrap: balance; }
 .leyenda span { display: block; margin: 12px 0 0 auto; max-width: 24ch; text-wrap: balance; }
 
+/* La palabra gigante, atrás del celular: media de cada lado (--mitad = letras de la mitad más larga) */
+.palabra { --mitad: 3; position: absolute; z-index: 1; left: 0; right: 0; bottom: 4vh; display: grid; grid-template-columns: 1fr calc(min(330px, 39svh) - 2vw) 1fr; font-size: min(calc(57vw / var(--mitad)), 52vh); line-height: .8; letter-spacing: -.06em; font-weight: 800; white-space: nowrap; color: var(--sobre); opacity: 0; transform: translateY(14%); transition: opacity .5s, transform 1.05s cubic-bezier(.65, 0, .2, 1), color .7s; pointer-events: none; user-select: none; }
+.palabra[data-mitad="2"] { --mitad: 2; }
+.palabra span:first-child { justify-self: end; }
+.palabra span:last-child { grid-column: 3; justify-self: start; }
+.palabra.es-actual { opacity: .14; transform: none; }
 .muestra { position: absolute; z-index: 2; left: 50%; top: 53%; width: 330px; width: min(330px, 39svh); pointer-events: none; transition: transform 1.05s cubic-bezier(.65, 0, .2, 1), opacity .9s, filter .9s; }
 .muestra::after { content: ""; position: absolute; left: 8%; right: 8%; bottom: -44px; height: 26px; border-radius: 50%; background: rgba(0, 20, 15, .45); filter: blur(16px); }
 .muestra.es-actual { z-index: 3; transform: translate(-50%, -50%); }
@@ -124,6 +130,8 @@
   .leyendas { position: absolute; left: 20px; bottom: 84px; margin: 0; text-align: left; width: 36vw; align-items: end; }
   .leyenda strong { font-size: 25px; }
   .leyenda span { font-size: 14px; margin: 8px 0 0; text-wrap: wrap; }
+  /* Acá va entera, en el hueco de arriba del celular, que le tapa la puntita */
+  .palabra { display: flex; justify-content: center; bottom: min(350px, calc(56svh - 105px)); font-size: min(calc(75vw / var(--mitad)), 22vh); }
   .muestra { left: 79%; top: auto; bottom: -70px; width: 236px; width: min(236px, 29svh); }
   .muestra::after { display: none; }
   .muestra.es-actual { transform: translate(-50%, 0) rotate(5deg); }

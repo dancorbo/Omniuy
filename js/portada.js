@@ -47,7 +47,7 @@
   /* ---------- La vidriera ---------- */
   (function () {
     var v = $('.vidriera');
-    var celulares = $$('.muestra', v), fondos = $$('.fondo', v), leyendas = $$('.leyenda', v);
+    var celulares = $$('.muestra', v), fondos = $$('.fondo', v), leyendas = $$('.leyenda', v), palabras = $$('.palabra', v);
     var n = celulares.length;
     if (n < 2) return;
     var pausa = $('[data-pausa]', v), cuenta = $('[data-cuenta]', v);
@@ -67,6 +67,7 @@
       });
       fondos.forEach(function (f, j) { f.classList.toggle('es-actual', j === actual); });
       leyendas.forEach(function (l, j) { l.classList.toggle('es-actual', j === actual); });
+      palabras.forEach(function (p, j) { p.classList.toggle('es-actual', j === actual); });
       v.setAttribute('data-tinta', OSCURA[leyendas[actual].getAttribute('data-fondo')] ? 'oscura' : 'clara');
       cuenta.textContent = (actual + 1) + ' de ' + n;
       programar();

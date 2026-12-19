@@ -56,13 +56,14 @@ window.OMNIUY = {
     },
 
     /* Los celulares de la vidriera. «fondo» es uno de los colores de css/portada.css (.fondo-…).
-       Las imágenes van en img/app/ (680×1324). Cuidá que no aparezcan datos personales. */
+       Las imágenes van en img/app/ (680×1324). Cuidá que no aparezcan datos personales.
+       «palabra» es la que va gigante atrás del celular: corta, de 6 letras como mucho. */
     vidriera: [
-      { imagen: "img/app/claro-comollegar.webp", fondo: "jade", titulo: "Elegís a dónde vas", texto: "Te dice qué ómnibus tomar y a qué hora llegás." },
-      { imagen: "img/app/oscuro-viaje-espera.webp", fondo: "menta", titulo: "Lo ves venir", texto: "Sabés cuántos minutos faltan y cuándo salir." },
-      { imagen: "img/app/claro-viajando.webp", fondo: "bosque", titulo: "Viajás tranquilo", texto: "La app va contando las paradas." },
-      { imagen: "img/app/oscuro-bajate.webp", fondo: "agua", titulo: "Te avisa una parada antes", texto: "Suena y vibra para que no te pases." },
-      { imagen: "img/app/claro-mapa.webp", fondo: "noche", titulo: "Y tenés toda la ciudad", texto: "Todas las líneas y paradas, en vivo." },
+      { imagen: "img/app/claro-comollegar.webp", fondo: "jade", palabra: "ELEGÍ", titulo: "Elegís a dónde vas", texto: "Te dice qué ómnibus tomar y a qué hora llegás." },
+      { imagen: "img/app/oscuro-viaje-espera.webp", fondo: "menta", palabra: "VIENE", titulo: "Lo ves venir", texto: "Sabés cuántos minutos faltan y cuándo salir." },
+      { imagen: "img/app/claro-viajando.webp", fondo: "bosque", palabra: "SUBÍ", titulo: "Viajás tranquilo", texto: "La app va contando las paradas." },
+      { imagen: "img/app/oscuro-bajate.webp", fondo: "agua", palabra: "BAJATE", titulo: "Te avisa una parada antes", texto: "Suena y vibra para que no te pases." },
+      { imagen: "img/app/claro-mapa.webp", fondo: "noche", palabra: "CIUDAD", titulo: "Y tenés toda la ciudad", texto: "Todas las líneas y paradas, en vivo." },
     ],
 
     /* El 62 que se arrastra (las paradas están en js/paradas-62.js) */
