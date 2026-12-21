@@ -119,10 +119,10 @@ module.exports = function (req, res) {
              background:var(--boton); color:var(--boton-texto); font-weight:800; font-size:16px; }
     .nota { text-align:center; font-size:13px; color:var(--suave); margin:12px 0 0; }
     .nota a { color:inherit; }
-    /* En iPhone no hay app (js/iphone.js): el botón grande va a «Armá tu viaje» */
-    html:not(.es-iphone) .solo-iphone, .es-iphone .no-iphone { display:none !important; }
+    /* En la compu y en iPhone no hay app (js/sin-app.js): el botón grande va a «Armá tu viaje» */
+    html:not(.sin-app) .solo-web, .sin-app .solo-android { display:none !important; }
   </style>
-  <script src="/js/iphone.js"></script>
+  <script src="/js/sin-app.js"></script>
 </head>
 <body>
   <main>
@@ -139,13 +139,13 @@ module.exports = function (req, res) {
     </div>
     ${lineas.length ? `<p class="extra">En ómnibus: ${escapar(lineas.join(' y '))}</p>` : ''}
     ${cuando ? `<p class="extra">${escapar(cuando)}</p>` : ''}
-    <a class="boton no-iphone" href="${escapar(abrirApp)}">Abrir en TeArrimo</a>
-    <a class="boton solo-iphone" href="${escapar(enLaWeb)}">Ver el viaje en la web</a>
-    <p class="nota solo-iphone">Te lo muestra saliendo ahora, sin instalar nada.</p>
-    <p class="nota no-iphone">${EN_GOOGLE_PLAY
+    <a class="boton solo-android" href="${escapar(abrirApp)}">Abrir en TeArrimo</a>
+    <a class="boton solo-web" href="${escapar(enLaWeb)}">Ver el viaje en la web</a>
+    <p class="nota solo-web">Te lo muestra saliendo ahora, sin instalar nada.</p>
+    <p class="nota solo-android">${EN_GOOGLE_PLAY
       ? 'Si no tenés TeArrimo, te lleva a Google Play para descargarla gratis.'
       : 'TeArrimo va a estar muy pronto en Google Play. <a href="/">Conocela</a>'}</p>
-    <p class="nota no-iphone">¿Sin la app o en la compu? <a href="${escapar(enLaWeb)}">Miralo en la web, saliendo ahora</a></p>
+    <p class="nota solo-android">¿Sin la app? <a href="${escapar(enLaWeb)}">Miralo en la web, saliendo ahora</a></p>
     ` : `
     <h1>Este enlace de viaje no está completo.</h1>
     <a class="boton" href="/">Conocé TeArrimo</a>`}

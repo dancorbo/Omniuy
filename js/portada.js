@@ -44,10 +44,13 @@
     });
   });
 
-  // En iPhone, el botón lleva a «Armá tu viaje» (js/iphone.js): se cuenta aparte, como «/armar-iphone»
-  $$('[data-web-iphone]').forEach(function (a) {
+  // Donde no hay app, el botón lleva a «Armá tu viaje» (js/sin-app.js): se cuenta aparte, «/armar-iphone» o «/armar-compu»
+  // (el iPad se presenta como una Mac, pero con pantalla táctil)
+  var esIphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  var rutaArmar = esIphone ? '/armar-iphone' : '/armar-compu';
+  $$('[data-armar-web]').forEach(function (a) {
     a.addEventListener('click', function () {
-      try { window.va('pageview', { route: '/armar-iphone', path: '/armar-iphone' }); } catch (e) { /* el contador es opcional */ }
+      try { window.va('pageview', { route: rutaArmar, path: rutaArmar }); } catch (e) { /* el contador es opcional */ }
     });
   });
 

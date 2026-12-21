@@ -53,9 +53,9 @@ window.OMNIUY = {
       subtitulo: "Salís a tiempo, viajás tranquilo y te bajás en la parada justa.",
       boton: "Bajar gratis en Google Play",
       nota: "Gratis, sin anuncios. Solo Android.",
-      // Lo que se ve en iPhone y iPad en lugar del botón de Google Play y de la nota (js/iphone.js). Lleva a /armar/
-      botonIphone: "Armá tu viaje desde la web",
-      notaIphone: "Gratis y sin instalar nada. La app, por ahora, es solo para Android.",
+      // Lo que se ve en la compu, el iPhone y el iPad en lugar del botón de Google Play y de la nota (js/sin-app.js). Lleva a /armar/
+      botonWeb: "Armá tu viaje desde la web",
+      notaWeb: "Gratis y sin instalar nada. La app, por ahora, es solo para Android.",
     },
 
     /* Los celulares de la vidriera. «fondo» es uno de los colores de css/portada.css (.fondo-…).

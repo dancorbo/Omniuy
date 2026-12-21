@@ -111,12 +111,22 @@ button { font-family: inherit; }
 .interruptor:checked::after { transform: translateX(18px); }
 .interruptor:focus-visible { outline: 3px solid var(--verde-oscuro); outline-offset: 2px; }
 
-.cartel-app {
-  margin: 0 12px 12px; padding: 12px 14px; border-radius: 16px; font-size: 13px; line-height: 1.4;
-  background: var(--relleno); border: 0;
-  display: flex; gap: 10px; align-items: center;
+/* La ventanita que ofrece la app al cargar la página (anuncio.js) */
+.anuncio {
+  position: fixed; inset: 0; margin: auto; width: min(340px, calc(100vw - 40px)); height: fit-content; padding: 28px 24px 24px;
+  border: 1px solid var(--borde); border-radius: 22px; background: var(--panel); color: var(--texto); box-shadow: var(--sombra);
+  text-align: center; outline: none;
 }
-.cartel-app a { color: inherit; font-weight: 800; white-space: nowrap; }
+.anuncio::backdrop { background: rgba(0, 0, 0, .5); }
+.anuncio img { border-radius: 14px; }
+.anuncio h2 { margin: 14px 0 6px; font-size: 20px; line-height: 1.2; letter-spacing: -.02em; font-weight: 800; text-wrap: balance; }
+.anuncio p { margin: 0 0 18px; font-size: 14.5px; line-height: 1.45; color: var(--suave); text-wrap: balance; }
+.bajar-anuncio { display: block; padding: 14px; border-radius: 99px; background: var(--boton); color: var(--boton-texto); font-weight: 800; text-decoration: none; }
+.cerrar-anuncio {
+  position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
+  display: grid; place-items: center; background: var(--relleno); color: var(--texto); cursor: pointer;
+}
+.cerrar-anuncio:focus-visible, .bajar-anuncio:focus-visible { outline: 3px solid var(--verde-oscuro); outline-offset: 2px; }
 
 /* Botón de centrar (subido para no tapar la (i) de atribuciones) */
 .centrar {
@@ -306,5 +316,5 @@ button { font-family: inherit; }
 .fila-bus b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fila-bus small { color: var(--suave); font-size: 12px; }
 
-/* Lo que cambia en iPhone y iPad (js/iphone.js) */
-html:not(.es-iphone) .solo-iphone, .es-iphone .no-iphone { display: none !important; }
+/* Lo que cambia donde no hay app: la compu, el iPhone y el iPad (js/sin-app.js) */
+html:not(.sin-app) .solo-web, .sin-app .solo-android { display: none !important; }

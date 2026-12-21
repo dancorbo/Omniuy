@@ -100,7 +100,7 @@
   <link rel="preload" href="fuentes/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Modo elegido con el botón sol/luna (js/tema.js), antes de dibujar: sin parpadeo -->
   <script src="/js/tema-inicio.js"></script>
-  <script src="/js/iphone.js"></script>
+  <script src="/js/sin-app.js"></script>
   <link rel="stylesheet" href="css/comun.css">
   <link rel="stylesheet" href="css/portada.css">
   <script src="/js/tema.js" defer></script>
@@ -136,10 +136,10 @@
         <div class="escena__texto">
           <h1><span data-t="hero.titulo">Tu ómnibus en Montevideo,</span> <span data-t="hero.tituloDestacado">en vivo</span></h1>
           <p data-t="hero.subtitulo">Salís a tiempo, viajás tranquilo y te bajás en la parada justa.</p>
-          <a class="boton no-iphone" data-play="portada" href="https://play.google.com/store/apps/details?id=app.omniuy" target="_blank" rel="noopener" data-t="hero.boton">Bajar gratis en Google Play</a>
-          <a class="boton solo-iphone" data-web-iphone href="/armar/" data-t="hero.botonIphone">Armá tu viaje desde la web</a>
-          <p class="nota no-iphone" data-t="hero.nota">Gratis, sin anuncios. Solo Android.</p>
-          <p class="nota solo-iphone" data-t="hero.notaIphone">Gratis y sin instalar nada. La app, por ahora, es solo para Android.</p>
+          <a class="boton solo-android" data-play="portada" href="https://play.google.com/store/apps/details?id=app.omniuy" target="_blank" rel="noopener" data-t="hero.boton">Bajar gratis en Google Play</a>
+          <a class="boton solo-web" data-armar-web href="/armar/" data-t="hero.botonWeb">Armá tu viaje desde la web</a>
+          <p class="nota solo-android" data-t="hero.nota">Gratis, sin anuncios. Solo Android.</p>
+          <p class="nota solo-web" data-t="hero.notaWeb">Gratis y sin instalar nada. La app, por ahora, es solo para Android.</p>
         </div>
         <div class="leyendas" id="lista-leyendas"><!--auto--><div class="leyenda es-actual" data-fondo="jade"><strong>Elegís a dónde vas</strong><span>Te dice qué ómnibus tomar y a qué hora llegás.</span></div><div class="leyenda" data-fondo="menta"><strong>Lo ves venir</strong><span>Sabés cuántos minutos faltan y cuándo salir.</span></div><div class="leyenda" data-fondo="bosque"><strong>Viajás tranquilo</strong><span>La app va contando las paradas.</span></div><div class="leyenda" data-fondo="agua"><strong>Te avisa una parada antes</strong><span>Suena y vibra para que no te pases.</span></div><div class="leyenda" data-fondo="noche"><strong>Y tenés toda la ciudad</strong><span>Todas las líneas y paradas, en vivo.</span></div><!--/auto--></div>
       </div>
@@ -224,8 +224,8 @@
       <div class="ancho dudas">
         <div class="dudas__cabeza">
           <h2 data-t="faq.titulo">¿Dudas?</h2>
-          <a class="boton no-iphone" data-play="preguntas" href="https://play.google.com/store/apps/details?id=app.omniuy" target="_blank" rel="noopener" data-t="hero.boton">Bajar gratis en Google Play</a>
-          <a class="boton solo-iphone" data-web-iphone href="/armar/" data-t="hero.botonIphone">Armá tu viaje desde la web</a>
+          <a class="boton solo-android" data-play="preguntas" href="https://play.google.com/store/apps/details?id=app.omniuy" target="_blank" rel="noopener" data-t="hero.boton">Bajar gratis en Google Play</a>
+          <a class="boton solo-web" data-armar-web href="/armar/" data-t="hero.botonWeb">Armá tu viaje desde la web</a>
         </div>
         <div class="faq" id="lista-faq"><!--auto--><details><summary>¿TeArrimo es gratis?</summary><p>Sí: el mapa, los horarios, el tiempo real, cómo llegar y el aviso para bajarte son gratis, siempre. Premium es opcional y suma el saldo de tu tarjeta STM, widgets y más.</p></details><details><summary>¿Tiene anuncios?</summary><p>No, y no va a tener. TeArrimo no muestra anuncios en ninguna versión, ni en la gratis ni en Premium.</p></details><details><summary>¿Qué hacen con mis datos?</summary><p>Nada: TeArrimo no tiene cuentas, anuncios ni rastreo. Lo que guardás queda en tu celular y tu ubicación no se manda a nuestros servidores. El detalle está en la Política de privacidad, al pie de esta página.</p></details><details><summary>¿Funciona fuera de Montevideo?</summary><p>En el área metropolitana, sí: además de las líneas urbanas de Montevideo, tiene las líneas suburbanas, con sus horarios y sus ómnibus en vivo. Las líneas locales dentro de Canelones (por ejemplo A1 o T1) y el resto del país, por ahora no.</p></details><details><summary>¿Puedo ver el saldo de mi tarjeta STM?</summary><p>Sí, con Premium, en la app y en un widget. Y con un toque vas directo a la recarga oficial de la Intendencia.</p></details><details><summary>¿Cómo cancelo Premium?</summary><p>Cuando quieras, desde Google Play (tu foto › Pagos y suscripciones › Suscripciones › TeArrimo) o desde la app, en la pantalla de Premium › «Administrar o cancelar la suscripción». Si estás en el mes gratis y cancelás antes de que termine, no se te cobra nada. Ojo: desinstalar la app no cancela la suscripción.</p></details><details><summary>¿Hay versión para iPhone?</summary><p>Por ahora la app es solo para Android. En iPhone podés usar «Armá tu viaje» desde el navegador: te dice qué ómnibus tomar y te muestra los que vienen en vivo. El aviso para bajarte está solo en la app.</p></details><!--/auto--></div>
       </div>

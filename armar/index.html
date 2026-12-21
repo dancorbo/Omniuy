@@ -48,7 +48,7 @@
 }
 </script>
 <script src="/js/tema-inicio.js"></script>
-<script src="/js/iphone.js"></script>
+<script src="/js/sin-app.js"></script>
 <link rel="icon" href="/favicon.ico?v=5" sizes="32x32">
 <link rel="icon" href="/img/favicon.svg?v=5" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/img/icono-180.png?v=5">
@@ -62,7 +62,6 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-bus" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14M8 21v-3M16 21v-3M9 15h.01M15 15h.01"/></symbol>
   <symbol id="i-lineas" viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9"/></symbol>
-  <symbol id="i-celular" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></symbol>
   <symbol id="i-centrar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
   <symbol id="i-invertir" viewBox="0 0 24 24"><path d="M8 4v16M8 4 4.5 7.5M8 4l3.5 3.5M16 20V4M16 20l-3.5-3.5M16 20l3.5-3.5"/></symbol>
   <symbol id="i-caminar" viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="1.8"/><path d="m9 21 2.5-6.5L14 17v4M11.5 14.5 12.5 9l-3 1.5-1.5 3M12.5 9l2 3 3 1"/></symbol>
@@ -100,7 +99,7 @@
         </label>
       </div>
     </div>
-    <a class="boton-app no-iphone" href="/">Bajá la app</a>
+    <a class="boton-app solo-android" href="/">Bajá la app</a>
   </div>
 </header>
 
@@ -147,10 +146,6 @@
     <section class="vista" id="vista-extra"></section>
   </div>
 
-  <div class="cartel-app no-iphone">
-    <svg class="ic" style="width:26px;height:26px;color:var(--verde)"><use href="#i-celular"/></svg>
-    <span>En la app: te avisa cuándo bajarte, viaje en curso, favoritos y más. <a href="/">Bajala gratis ›</a></span>
-  </div>
   <details class="creditos">
     <summary>Datos y créditos</summary>
     <p>Horarios y recorridos: <a href="https://ckan.montevideo.gub.uy/" target="_blank" rel="noopener">Intendencia de Montevideo</a>
@@ -166,6 +161,16 @@
 
 <button class="centrar" id="centrar" title="Centrar en mi ubicación" aria-label="Centrar en mi ubicación"><svg class="ic" style="width:24px;height:24px"><use href="#i-centrar"/></svg></button>
 
+<!-- Se abre cada vez que se carga la página (anuncio.js); solo en Android, que es donde hay app -->
+<dialog class="anuncio" id="anuncio" aria-labelledby="tituloAnuncio" autofocus>
+  <button class="cerrar-anuncio" id="cerrarAnuncio" type="button" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <img src="/img/logo.svg" alt="" width="52" height="52">
+  <h2 id="tituloAnuncio">Llevate TeArrimo en el celular</h2>
+  <p>La app te avisa cuándo bajarte, sigue tu viaje en curso y guarda tus favoritos.</p>
+  <a class="bajar-anuncio" href="/">Bajala gratis</a>
+</dialog>
+
+<script type="module" src="anuncio.js"></script>
 <script type="module" src="armar.js"></script>
 <script type="module" src="viaje.js"></script>
 <script type="module" src="lineas.js"></script>
