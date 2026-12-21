@@ -53,6 +53,9 @@ window.OMNIUY = {
       subtitulo: "Salís a tiempo, viajás tranquilo y te bajás en la parada justa.",
       boton: "Bajar gratis en Google Play",
       nota: "Gratis, sin anuncios. Solo Android.",
+      // Lo que se ve en iPhone y iPad en lugar del botón de Google Play y de la nota (js/iphone.js). Lleva a /armar/
+      botonIphone: "Armá tu viaje desde la web",
+      notaIphone: "Gratis y sin instalar nada. La app, por ahora, es solo para Android.",
     },
 
     /* Los celulares de la vidriera. «fondo» es uno de los colores de css/portada.css (.fondo-…).
@@ -141,7 +144,7 @@ window.OMNIUY = {
         { pregunta: "¿Funciona fuera de Montevideo?", respuesta: "En el área metropolitana, sí: además de las líneas urbanas de Montevideo, tiene las líneas suburbanas, con sus horarios y sus ómnibus en vivo. Las líneas locales dentro de Canelones (por ejemplo A1 o T1) y el resto del país, por ahora no." },
         { pregunta: "¿Puedo ver el saldo de mi tarjeta STM?", respuesta: "Sí, con Premium, en la app y en un widget. Y con un toque vas directo a la recarga oficial de la Intendencia." },
         { pregunta: "¿Cómo cancelo Premium?", respuesta: "Cuando quieras, desde Google Play (tu foto › Pagos y suscripciones › Suscripciones › TeArrimo) o desde la app, en la pantalla de Premium › «Administrar o cancelar la suscripción». Si estás en el mes gratis y cancelás antes de que termine, no se te cobra nada. Ojo: desinstalar la app no cancela la suscripción." },
-        { pregunta: "¿Hay versión para iPhone?", respuesta: "Por ahora no: TeArrimo es solo para Android." },
+        { pregunta: "¿Hay versión para iPhone?", respuesta: "Por ahora la app es solo para Android. En iPhone podés usar «Armá tu viaje» desde el navegador: te dice qué ómnibus tomar y te muestra los que vienen en vivo. El aviso para bajarte está solo en la app." },
       ],
     },
 

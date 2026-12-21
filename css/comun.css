@@ -44,6 +44,8 @@ a { color: inherit; text-underline-offset: .2em; }
 button, input { font: inherit; color: inherit; }
 button { border: 0; background: none; cursor: pointer; padding: 0; }
 [hidden] { display: none !important; }
+/* Lo que cambia en iPhone y iPad (js/iphone.js) */
+html:not(.es-iphone) .solo-iphone, .es-iphone .no-iphone { display: none !important; }
 :focus-visible { outline: 3px solid currentColor; outline-offset: 4px; border-radius: 10px; }
 h1, h2 { font-weight: 800; line-height: 1.04; letter-spacing: -.035em; text-wrap: balance; }
 h2 { font-size: clamp(36px, 5vw, 66px); max-width: 18ch; }

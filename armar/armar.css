@@ -305,3 +305,6 @@ button { font-family: inherit; }
 .fila-bus span { display: flex; flex-direction: column; min-width: 0; }
 .fila-bus b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fila-bus small { color: var(--suave); font-size: 12px; }
+
+/* Lo que cambia en iPhone y iPad (js/iphone.js) */
+html:not(.es-iphone) .solo-iphone, .es-iphone .no-iphone { display: none !important; }

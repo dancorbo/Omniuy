@@ -44,6 +44,13 @@
     });
   });
 
+  // En iPhone, el botón lleva a «Armá tu viaje» (js/iphone.js): se cuenta aparte, como «/armar-iphone»
+  $$('[data-web-iphone]').forEach(function (a) {
+    a.addEventListener('click', function () {
+      try { window.va('pageview', { route: '/armar-iphone', path: '/armar-iphone' }); } catch (e) { /* el contador es opcional */ }
+    });
+  });
+
   /* ---------- La vidriera ---------- */
   (function () {
     var v = $('.vidriera');
