@@ -17,9 +17,9 @@ window.OMNIUY = {
 
   /* ---------- VERSIÓN DE LA APP ---------- */
   version: {
-    numero: "0.6.5",              // Número de versión
+    numero: "0.6.6",              // Número de versión
     etiqueta: "Versión",          // Aparece antes del número: «Versión 0.6.4»
-    fecha: "2026-12-05",         // Fecha de la versión (AAAA-MM-DD, o escribila como quieras)
+    fecha: "2026-12-21",         // Fecha de la versión (AAAA-MM-DD, o escribila como quieras)
   },
 
   /* ---------- GOOGLE PLAY ---------- */
@@ -122,16 +122,13 @@ window.OMNIUY = {
     },
 
     novedades: {
-      titulo: "Novedades de la versión 0.6.5",
+      titulo: "Novedades de la versión 0.6.6",
             items: [
-        { titulo: "Suburbanas en vivo", texto: "Las líneas suburbanas a Canelones y San José (COPSA, CITA, Casanova y más) ahora también en vivo: en el mapa, en tu parada y en el recorrido de la línea." },
-        { titulo: "Conocé cada ómnibus", texto: "Tocá un ómnibus en el mapa y mirá a dónde va, su número de coche y empresa, y si tiene piso bajo o elevador, aire acondicionado o es eléctrico." },
-        { titulo: "Ómnibus en vivo más completos", texto: "Si tu parada está cerca de la terminal, ahora también ves el ómnibus que llega, da la vuelta y pasa por ella." },
-        { titulo: "¿Preferís ir en auto?", texto: "En «Cómo llegar» pedí un taxi, un Uber o un Cabify a un toque." },
-        { titulo: "Recargá tu tarjeta STM", texto: "Debajo de Actualizar saldo tenés un botón que te lleva directo a la recarga oficial de la Intendencia." },
-        { titulo: "Un mapa más claro de leer", texto: "Las calles ahora tienen tonos gris azulados, tanto en modo oscuro como en claro, y sus nombres se leen mejor." },
-        { titulo: "Widgets y notificaciones renovados", texto: "Los widgets y las notificaciones tienen el estilo nuevo de la app. Mientras viajás, la notificación muestra la línea con su color y cuántas paradas faltan." },
-        { titulo: "Más fácil para todos", texto: "La app funciona mejor con TalkBack y con letra grande: botones más cómodos de tocar y textos que no se cortan." },
+        { titulo: "Cambiá solo lo que sigue", texto: "Arriba de un ómnibus, tocá «Cambiar ómnibus» y elegí otro para después, sin empezar el viaje de nuevo." },
+        { titulo: "Bajate donde quieras", texto: "En tu viaje, tocá una parada del recorrido para bajarte ahí y seguir en otro ómnibus o caminando." },
+        { titulo: "Si te bajás antes, el viaje te sigue", texto: "Si tomás el segundo ómnibus en otra parada, la app se da cuenta. También podés avisarle con «Ya estoy en el…»." },
+        { titulo: "Un mapa que se entiende de un vistazo", texto: "Los ómnibus apuntan hacia donde van. En tu viaje, lo que ya recorriste queda en gris y ves dónde te bajás." },
+        { titulo: "Barra de abajo nueva", texto: "Con un botón en el centro para buscar cómo llegar desde cualquier pantalla." },
       ],
     },
 
