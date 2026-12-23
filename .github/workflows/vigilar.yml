@@ -1,0 +1,47 @@
+# Mira cada 15 minutos que contesten el servidor de TeArrimo y la web. Si algo no contesta en 4 intentos (unos 4 minutos:
+# los reinicios por actualizaciones duran 1), esta corrida falla y GitHub le manda un correo al dueño del repositorio.
+# Probar el correo: Actions > Vigilar el servidor > Run workflow, con «simular una caída» marcado.
+# Ojo: GitHub apaga solo los controles con horario si el repositorio pasa 60 días sin cambios (avisa antes por correo).
+name: Vigilar el servidor
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+    inputs:
+      simular:
+        description: Simular una caída (para probar el correo)
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: vigilar
+  cancel-in-progress: false
+
+jobs:
+  vigilar:
+    name: ¿Contestan el servidor y la web?
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Preguntarles
+        env:
+          SIMULAR: ${{ inputs.simular }}
+        run: |
+          servidor="https://api.tearrimo.app/salud"
+          if [ "$SIMULAR" = "true" ]; then servidor="https://api.tearrimo.app/caida-de-prueba"; fi
+          contesta() {  # dirección, texto que tiene que traer
+            curl -fsS --max-time 20 "$1" 2>/dev/null | grep -q "$2"
+          }
+          for intento in 1 2 3 4; do
+            mal=""
+            contesta "$servidor" '"estado": "ok"' || mal="el servidor de la app"
+            contesta "https://www.tearrimo.app/" "TeArrimo" || mal="${mal:+$mal y }la web"
+            if [ -z "$mal" ]; then echo "Todo contesta bien."; exit 0; fi
+            echo "Intento $intento: no contesta $mal"
+            if [ "$intento" -lt 4 ]; then sleep 60; fi
+          done
+          echo "::error title=TeArrimo no contesta::No contesta $mal desde hace unos 4 minutos."
+          exit 1
