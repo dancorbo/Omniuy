@@ -8,4 +8,8 @@ anuncio.onclick = (e) => {
   if (e.target === anuncio && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) anuncio.close();
 };
 // En la compu y en iPhone no hay app para bajar
-if (!document.documentElement.classList.contains('sin-app')) anuncio.showModal();
+if (!document.documentElement.classList.contains('sin-app')) {
+  anuncio.showModal();
+  // Si algo lo esconde (por ejemplo, un bloqueador de publicidad), se cierra: abierto sin verse, traba el mapa y los botones
+  new ResizeObserver(() => { if (anuncio.open && !anuncio.offsetHeight) anuncio.close(); }).observe(anuncio);
+}
