@@ -36,6 +36,12 @@
     return '<li><h3>' + esc(f.titulo) + '</h3><p>' + esc(f.texto) + '</p></li>';
   }
 
+  /* La chapa de una línea ([nombre, dirección, empresa] y [fondo, letra]), que lleva a su página */
+  function chapa(l, color) {
+    return '<a class="chapa-linea" href="/lineas/' + esc(l[1]) + '/" style="background:' + esc(color[0]) + ';color:' +
+      esc(color[1]) + '">' + esc(l[0]) + '</a>';
+  }
+
   /* Cada lista: el id de su contenedor en index.html, de dónde salen los datos y cómo se dibuja cada uno */
   var LISTAS = [
     {
@@ -65,7 +71,37 @@
       id: 'lista-leyendas', datos: function (C) { return C.textos.vidriera; },
       plantilla: function (v, i) {
         return '<div class="leyenda' + (i ? '' : ' es-actual') + '" data-fondo="' + esc(v.fondo) + '"><strong>' + esc(v.titulo) +
-          '</strong><span>' + esc(v.texto) + '</span></div>';
+          '</strong></div>';
+      }
+    },
+    {
+      id: 'lista-busca-intro', datos: function (C) { return [C.lineas.lineas.length]; },
+      plantilla: function (n) { return 'Recorrido, paradas y horarios de ' + n + ' líneas.'; }
+    },
+    {
+      id: 'lista-populares',
+      datos: function (C) {
+        return C.textos.lineas.populares.map(function (p) {
+          var l = C.lineas.lineas.filter(function (x) { return x[0] === p; })[0];
+          if (!l) throw new Error('config.js › lineas › populares: no existe la línea ' + p);
+          return [l, C.lineas.colores[l[2]]];
+        });
+      },
+      plantilla: function (d) { return chapa(d[0], d[1]); }
+    },
+    {
+      id: 'lista-cien-titulo', datos: function (C) { return [C.lineas.cien.cada]; },
+      plantilla: function (n) { return '<span class="linea-100">100</span> De día pasa cada ' + n + ' minutos'; }
+    },
+    {
+      id: 'lista-horas',
+      datos: function (C) {
+        var h = C.lineas.cien.porHora, tope = Math.max.apply(null, h.map(function (x) { return x[1]; }));
+        return h.map(function (x) { return [x[0], x[1], tope]; });
+      },
+      plantilla: function (h) {
+        return '<div' + (h[1] === h[2] ? ' class="es-tope"' : '') + '><b>' + h[1] + '</b><i style="height:' +
+          Math.round(h[1] / h[2] * 78) + '%"></i><small>' + h[0] + '<span class="oculto"> horas</span></small></div>';
       }
     },
     { id: 'lista-funciones', datos: function (C) { return C.textos.funciones.items; }, plantilla: punto },
