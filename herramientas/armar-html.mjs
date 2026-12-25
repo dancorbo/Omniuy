@@ -23,9 +23,11 @@ const ventana = {};
 ventana.window = ventana;
 vm.createContext(ventana);
 vm.runInContext(leer('config.js'), ventana, { filename: 'config.js' });
+vm.runInContext(leer('js/lineas-datos.js'), ventana, { filename: 'js/lineas-datos.js' });
 vm.runInContext(leer('js/plantillas.js'), ventana, { filename: 'js/plantillas.js' });
 const C = ventana.OMNIUY;
 const P = ventana.TEARRIMO_PLANTILLAS;
+if (C) C.lineas = ventana.TEARRIMO_LINEAS;
 if (!C || !P) throw new Error('No se pudo leer config.js o js/plantillas.js');
 
 const T = C.textos || {};

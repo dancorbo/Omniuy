@@ -12,6 +12,7 @@ Cada cambio que llega a `main` se publica solo.
 | Quiero cambiar…                        | Archivo                                   |
 |----------------------------------------|-------------------------------------------|
 | Textos, versión, precios, email        | `config.js` y después `node herramientas/armar-html.mjs` |
+| Líneas del buscador, horarios de la 100 | `node herramientas/traer-lineas.mjs` y después `armar-html.mjs` |
 | Colores de la portada                  | `css/portada.css`                         |
 | Logo                                   | `img/logo.svg` y `img/favicon.svg`        |
 | Capturas de pantalla                   | `img/app/` (nombres en `config.js`)       |
@@ -28,8 +29,9 @@ css/comun.css     Colores Jade, letra, botones, barra de arriba y pie: iguales e
 css/portada.css   Diseño de la portada
 css/textos.css    Diseño de las páginas de textos (privacidad, legal, datos)
 armar/armar.css   Diseño de «Armá tu viaje» (mismos colores; el mapa sigue con los de la app)
-js/portada.js     Lo que se mueve en la portada: los celulares, el 62 y el precio
-js/paradas-62.js  Las paradas del 62
+js/portada.js     Lo que se mueve en la portada: los celulares, el buscador de líneas y el precio
+js/viaje.js       El viaje del 100 por la ciudad (el dibujo avanza al bajar la página)
+js/lineas-datos.js  Las líneas con su color y los horarios de la 100 (lo escribe herramientas/traer-lineas.mjs)
 js/plantillas.js  Cómo se escribe cada lista adentro de index.html
 fuentes/          La letra (Plus Jakarta Sans)
 img/              Logo, favicon, imagen para compartir y capturas (img/app/)

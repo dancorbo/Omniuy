@@ -104,8 +104,9 @@
   <link rel="stylesheet" href="css/comun.css">
   <link rel="stylesheet" href="css/portada.css">
   <script src="/js/tema.js" defer></script>
-  <script src="js/paradas-62.js" defer></script>
+  <script src="js/lineas-datos.js" defer></script>
   <script src="js/portada.js" defer></script>
+  <script src="js/viaje.js" defer></script>
   <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
@@ -141,7 +142,7 @@
           <p class="nota solo-android" data-t="hero.nota">Gratis, sin anuncios. Solo Android.</p>
           <p class="nota solo-web" data-t="hero.notaWeb">Gratis y sin instalar nada. La app, por ahora, es solo para Android.</p>
         </div>
-        <div class="leyendas" id="lista-leyendas"><!--auto--><div class="leyenda es-actual" data-fondo="jade"><strong>Elegís a dónde vas</strong><span>Te dice qué ómnibus tomar y a qué hora llegás.</span></div><div class="leyenda" data-fondo="menta"><strong>Lo ves venir</strong><span>Sabés cuántos minutos faltan y cuándo salir.</span></div><div class="leyenda" data-fondo="bosque"><strong>Viajás tranquilo</strong><span>La app va contando las paradas.</span></div><div class="leyenda" data-fondo="agua"><strong>Te avisa una parada antes</strong><span>Suena y vibra para que no te pases.</span></div><div class="leyenda" data-fondo="noche"><strong>Y tenés toda la ciudad</strong><span>Todas las líneas y paradas, en vivo.</span></div><!--/auto--></div>
+        <div class="leyendas" id="lista-leyendas"><!--auto--><div class="leyenda es-actual" data-fondo="jade"><strong>Elegís a dónde vas</strong></div><div class="leyenda" data-fondo="menta"><strong>Lo ves venir</strong></div><div class="leyenda" data-fondo="bosque"><strong>Viajás tranquilo</strong></div><div class="leyenda" data-fondo="agua"><strong>Te avisa una parada antes</strong></div><div class="leyenda" data-fondo="noche"><strong>Y tenés toda la ciudad</strong></div><!--/auto--></div>
       </div>
 
       <div id="lista-palabras" aria-hidden="true"><!--auto--><div class="palabra es-actual" data-mitad="3"><span>ELE</span><span>GÍ</span></div><div class="palabra" data-mitad="3"><span>VIE</span><span>NE</span></div><div class="palabra" data-mitad="2"><span>SU</span><span>BÍ</span></div><div class="palabra" data-mitad="3"><span>BAJ</span><span>ATE</span></div><div class="palabra" data-mitad="3"><span>CIU</span><span>DAD</span></div><!--/auto--></div>
@@ -156,19 +157,54 @@
       </div>
     </section>
 
-    <!-- ================= EL AVISO: EL 62 QUE SE ARRASTRA ================= -->
-    <section class="seccion aviso" id="aviso">
-      <div class="ancho">
-        <h2 data-t="aviso.titulo">Nosotros contamos las paradas</h2>
-        <div data-62 hidden>
-          <p class="intro" data-t="aviso.intro">Son las paradas reales del 62 a Pocitos. Arrastrá el ómnibus por la línea.</p>
-          <div class="cartel" aria-live="polite"><span class="chapa">62</span><div><strong></strong><span></span></div></div>
-          <div class="via">
-            <svg aria-hidden="true"><path class="via__resto"/><path class="via__hecho"/></svg>
-            <span class="via__bus" aria-hidden="true"><span class="chapa">62</span></span>
-            <input type="range" min="0" step="1" value="4" aria-label="Parada del recorrido">
+    <!-- ================= EL VIAJE DEL 100 ================= -->
+    <!-- Sin JavaScript son tres tarjetas, una abajo de la otra. Con js/viaje.js, el ómnibus avanza al bajar la página -->
+    <section class="viaje" id="viaje" aria-label="Cómo es un viaje con TeArrimo">
+      <div class="viaje__escena">
+        <canvas class="viaje__dibujo" aria-hidden="true"></canvas>
+        <div class="paso es-actual">
+          <div><h2 data-t="viaje.paso1.titulo">Salís con tiempo</h2><p data-t="viaje.paso1.texto">Sabés cuánto caminás, cuánto esperás y a qué hora llegás.</p></div>
+          <div class="ficha">
+            <div class="ficha__fila"><span>Salís 8:15</span><strong>Llegás 8:50</strong></div>
+            <div class="tramos"><span style="flex:5">A pie<b>4 min</b></span><span style="flex:5">Espera<b>2 min</b></span><span class="es-bus" style="flex:9">El 100<b>26 min</b></span><span style="flex:5">A pie<b>3 min</b></span></div>
           </div>
-          <div class="puntas"><span>Ciudad Vieja</span><span>Tu parada</span></div>
+        </div>
+        <div class="paso">
+          <div><h2 data-t="viaje.paso2.titulo">El 100 ya viene</h2><p data-t="viaje.paso2.texto">Lo seguís en vivo, parada por parada, y salís cuando está cerca.</p></div>
+          <div class="ficha">
+            <div class="ficha__fila"><span><span class="linea-100">100</span> a Villa Farré</span><strong>3 min</strong></div>
+            <div class="riel" aria-hidden="true"><i style="left:0"></i><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i><i style="left:100%"></i><b>100</b></div>
+            <div class="ficha__fila"><small>En camino</small><small>Tu parada</small></div>
+          </div>
+        </div>
+        <div class="paso">
+          <div><h2 data-t="viaje.paso3.titulo">Nosotros contamos las paradas</h2><p data-t="viaje.paso3.texto">Suena y vibra una parada antes, y vuelve a vibrar en la tuya.</p></div>
+          <div class="ficha" data-timbre>
+            <div aria-live="polite"><strong data-timbre-titulo>Faltan 5 paradas</strong><small data-timbre-texto>Podés guardar el celular</small></div>
+            <button class="boton" type="button" data-timbre-probar hidden>Probar el aviso</button>
+          </div>
+        </div>
+        <div class="viaje__paradas" role="group" aria-label="Pasos del viaje" hidden></div>
+      </div>
+    </section>
+
+    <!-- ================= EL BUSCADOR DE LÍNEAS ================= -->
+    <section class="seccion" id="lineas">
+      <div class="ancho busca">
+        <div>
+          <h2 data-t="lineas.titulo">Buscá tu línea</h2>
+          <p class="intro" id="lista-busca-intro"><!--auto-->Recorrido, paradas y horarios de 219 líneas.<!--/auto--></p>
+          <form action="/lineas/" data-buscador data-vacio="No está esa línea. Fijate el número en el cartel del ómnibus." hidden>
+            <label class="oculto" for="buscar" data-t="lineas.etiqueta">Número de línea</label>
+            <input id="buscar" type="search" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" placeholder="Por ejemplo, 121">
+          </form>
+          <div class="chapas" id="lista-populares" aria-live="polite"><!--auto--><a class="chapa-linea" href="/lineas/62/" style="background:#1E5BB8;color:#FFFFFF">62</a><a class="chapa-linea" href="/lineas/100/" style="background:#1E5BB8;color:#FFFFFF">100</a><a class="chapa-linea" href="/lineas/121/" style="background:#1E5BB8;color:#FFFFFF">121</a><a class="chapa-linea" href="/lineas/522/" style="background:#EF6C00;color:#FFFFFF">522</a><a class="chapa-linea" href="/lineas/g8/" style="background:#1E5BB8;color:#FFFFFF">G8</a><a class="chapa-linea" href="/lineas/7a/" style="background:#7A1F2B;color:#FFFFFF">7A</a><!--/auto--></div>
+          <a class="busca__todas" href="/lineas/" data-t="lineas.todas">Ver todas las líneas</a>
+        </div>
+        <div>
+          <h3 id="lista-cien-titulo"><!--auto--><span class="linea-100">100</span> De día pasa cada 9 minutos<!--/auto--></h3>
+          <p class="nota" data-t="lineas.cien">Ómnibus por hora hacia Villa Farré, de lunes a viernes</p>
+          <div class="horas" id="lista-horas"><!--auto--><div><b>2</b><i style="height:20%"></i><small>5<span class="oculto"> horas</span></small></div><div><b>4</b><i style="height:39%"></i><small>6<span class="oculto"> horas</span></small></div><div><b>3</b><i style="height:29%"></i><small>7<span class="oculto"> horas</span></small></div><div><b>3</b><i style="height:29%"></i><small>8<span class="oculto"> horas</span></small></div><div><b>6</b><i style="height:59%"></i><small>9<span class="oculto"> horas</span></small></div><div><b>7</b><i style="height:68%"></i><small>10<span class="oculto"> horas</span></small></div><div><b>7</b><i style="height:68%"></i><small>11<span class="oculto"> horas</span></small></div><div class="es-tope"><b>8</b><i style="height:78%"></i><small>12<span class="oculto"> horas</span></small></div><div><b>7</b><i style="height:68%"></i><small>13<span class="oculto"> horas</span></small></div><div><b>6</b><i style="height:59%"></i><small>14<span class="oculto"> horas</span></small></div><div><b>7</b><i style="height:68%"></i><small>15<span class="oculto"> horas</span></small></div><div><b>6</b><i style="height:59%"></i><small>16<span class="oculto"> horas</span></small></div><div><b>7</b><i style="height:68%"></i><small>17<span class="oculto"> horas</span></small></div><div><b>6</b><i style="height:59%"></i><small>18<span class="oculto"> horas</span></small></div><div><b>5</b><i style="height:49%"></i><small>19<span class="oculto"> horas</span></small></div><div><b>4</b><i style="height:39%"></i><small>20<span class="oculto"> horas</span></small></div><div><b>3</b><i style="height:29%"></i><small>21<span class="oculto"> horas</span></small></div><div><b>3</b><i style="height:29%"></i><small>22<span class="oculto"> horas</span></small></div><div><b>3</b><i style="height:29%"></i><small>23<span class="oculto"> horas</span></small></div><!--/auto--></div>
         </div>
       </div>
     </section>
@@ -178,9 +214,8 @@
       <div class="ancho">
         <h2 data-t="funciones.titulo">Y todo lo demás que necesitás</h2>
         <ul class="puntos" id="lista-funciones"><!--auto--><li><h3>Siempre a la vista</h3><p>Seguí el viaje desde la notificación, aunque estés usando otra app o con el celular bloqueado.</p></li><li><h3>También sin internet</h3><p>El mapa, las paradas, los horarios y cómo llegar funcionan aunque te quedes sin datos.</p></li><li><h3>Montevideo y área metropolitana</h3><p>Las líneas urbanas y las suburbanas: Ciudad de la Costa, Costa de Oro, Pando, Las Piedras y más.</p></li><li><h3>Tus lugares a un toque</h3><p>Casa, trabajo y tus paradas favoritas. Y buscás por nombre: «Antel Arena», «Tres Cruces»…</p></li><!--/auto--></ul>
-        <div class="web">
+        <div class="web solo-android">
           <a href="/armar/"><strong data-t="web.armarTitulo">Armá tu viaje desde la web</strong><span data-t="web.armarTexto">Sin bajar nada: decís a dónde vas y te muestra qué ómnibus tomar.</span></a>
-          <a href="/lineas/"><strong data-t="web.lineasTitulo">Mirá todas las líneas</strong><span data-t="web.lineasTexto">El recorrido y los horarios de cada una.</span></a>
         </div>
       </div>
     </section>
@@ -191,14 +226,14 @@
         <div class="premium__arriba">
           <div>
             <h2 data-t="premium.titulo">Gratis para viajar. Premium para tu tarjeta.</h2>
-            <p class="intro" data-t="premium.intro">TeArrimo Premium es una suscripción opcional para quienes viajan todos los días. Todo lo de arriba sigue siendo gratis.</p>
+            <p class="intro" data-t="premium.intro">TeArrimo Premium es una suscripción opcional para quienes viajan todos los días.</p>
             <div class="selector" role="group" aria-label="Forma de pago" hidden></div>
             <div class="precios" id="lista-precios"><!--auto--><div class="precio" data-nombre="Por mes"><strong>US$ 1,23</strong> <span>por mes</span></div><div class="precio" data-nombre="Por año"><strong>US$ 7,39</strong> <span>por año. Ahorrás 50 %</span></div><!--/auto--></div>
             <p class="nota" data-t="premium.notaPrecios">Probalo un mes gratis si nunca tuviste Premium. Se paga con Google Play y cancelás cuando quieras.</p>
           </div>
           <div class="celular"><img src="img/app/claro-stm.webp" alt="La tarjeta STM en la app, con un saldo de ejemplo" width="680" height="1324" loading="lazy" decoding="async"></div>
         </div>
-        <ul class="puntos" id="lista-premium"><!--auto--><li><h3>Tu tarjeta STM</h3><p>El saldo y los últimos movimientos de tus tarjetas, sin entrar cada vez a STM en línea.</p></li><li><h3>Tu boleto y cuál pedir</h3><p>El precio de todos tus viajes según tu boleto (común, jubilado, estudiante…) y qué boleto te conviene pedir.</p></li><li><h3>Widgets</h3><p>Los próximos ómnibus de tus paradas, tu próximo viaje frecuente y el saldo STM en la pantalla de inicio.</p></li><li><h3>Viajes a futuro</h3><p>«Salir a las» o «Llegar antes de», con aviso para salir a tiempo.</p></li><li><h3>Viajes frecuentes</h3><p>Tus viajes de todos los días, con hasta 3 trayectos y un aviso antes de salir (y pausa en los feriados).</p></li><li><h3>Parada intermedia</h3><p>Pasá por un lugar en el camino y quedate el tiempo que quieras.</p></li><li><h3>Favoritos sin límite</h3><p>Todos los lugares y paradas que quieras (gratis: 2 lugares y 2 paradas).</p></li><!--/auto--></ul>
+        <ul class="puntos" id="lista-premium"><!--auto--><li><h3>Tu tarjeta STM</h3><p>El saldo y los últimos movimientos de tus tarjetas, sin entrar cada vez a STM en línea. Y con un toque vas a la recarga oficial.</p></li><li><h3>Tu boleto y cuál pedir</h3><p>El precio de todos tus viajes según tu boleto (común, jubilado, estudiante…) y qué boleto te conviene pedir.</p></li><li><h3>Widgets</h3><p>Los próximos ómnibus de tus paradas, tu próximo viaje frecuente y el saldo STM en la pantalla de inicio.</p></li><li><h3>Viajes a futuro</h3><p>«Salir a las» o «Llegar antes de», con aviso para salir a tiempo.</p></li><li><h3>Viajes frecuentes</h3><p>Tus viajes de todos los días, con hasta 3 trayectos y un aviso antes de salir (y pausa en los feriados).</p></li><li><h3>Parada intermedia</h3><p>Pasá por un lugar en el camino y quedate el tiempo que quieras.</p></li><li><h3>Favoritos sin límite</h3><p>Todos los lugares y paradas que quieras (gratis: 2 lugares y 2 paradas).</p></li><!--/auto--></ul>
       </div>
     </section>
 
@@ -224,10 +259,19 @@
       <div class="ancho dudas">
         <div class="dudas__cabeza">
           <h2 data-t="faq.titulo">¿Dudas?</h2>
-          <a class="boton solo-android" data-play="preguntas" href="https://play.google.com/store/apps/details?id=app.omniuy" target="_blank" rel="noopener" data-t="hero.boton">Bajar gratis en Google Play</a>
-          <a class="boton solo-web" data-armar-web href="/armar/" data-t="hero.botonWeb">Armá tu viaje desde la web</a>
         </div>
-        <div class="faq" id="lista-faq"><!--auto--><details><summary>¿TeArrimo es gratis?</summary><p>Sí: el mapa, los horarios, el tiempo real, cómo llegar y el aviso para bajarte son gratis, siempre. Premium es opcional y suma el saldo de tu tarjeta STM, widgets y más.</p></details><details><summary>¿Tiene anuncios?</summary><p>No, y no va a tener. TeArrimo no muestra anuncios en ninguna versión, ni en la gratis ni en Premium.</p></details><details><summary>¿Qué hacen con mis datos?</summary><p>Nada: TeArrimo no tiene cuentas, anuncios ni rastreo. Lo que guardás queda en tu celular y tu ubicación no se manda a nuestros servidores. El detalle está en la Política de privacidad, al pie de esta página.</p></details><details><summary>¿Funciona fuera de Montevideo?</summary><p>En el área metropolitana, sí: además de las líneas urbanas de Montevideo, tiene las líneas suburbanas, con sus horarios y sus ómnibus en vivo. Las líneas locales dentro de Canelones (por ejemplo A1 o T1) y el resto del país, por ahora no.</p></details><details><summary>¿Puedo ver el saldo de mi tarjeta STM?</summary><p>Sí, con Premium, en la app y en un widget. Y con un toque vas directo a la recarga oficial de la Intendencia.</p></details><details><summary>¿Cómo cancelo Premium?</summary><p>Cuando quieras, desde Google Play (tu foto › Pagos y suscripciones › Suscripciones › TeArrimo) o desde la app, en la pantalla de Premium › «Administrar o cancelar la suscripción». Si estás en el mes gratis y cancelás antes de que termine, no se te cobra nada. Ojo: desinstalar la app no cancela la suscripción.</p></details><details><summary>¿Hay versión para iPhone?</summary><p>Por ahora la app es solo para Android. En iPhone podés usar «Armá tu viaje» desde el navegador: te dice qué ómnibus tomar y te muestra los que vienen en vivo. El aviso para bajarte está solo en la app.</p></details><!--/auto--></div>
+        <div class="faq" id="lista-faq"><!--auto--><details><summary>¿TeArrimo es gratis?</summary><p>Sí: el mapa, los horarios, el tiempo real, cómo llegar y el aviso para bajarte son gratis, siempre. Premium es opcional y suma el saldo de tu tarjeta STM, widgets y más.</p></details><details><summary>¿Tiene anuncios?</summary><p>No, y no va a tener: ni en la gratis ni en Premium.</p></details><details><summary>¿Qué hacen con mis datos?</summary><p>Nada: TeArrimo no tiene cuentas, anuncios ni rastreo. Lo que guardás queda en tu celular y tu ubicación no se manda a nuestros servidores. El detalle está en la Política de privacidad, al pie de esta página.</p></details><details><summary>¿Funciona fuera de Montevideo?</summary><p>En el área metropolitana, sí: además de las líneas urbanas de Montevideo, tiene las líneas suburbanas, con sus horarios y sus ómnibus en vivo. Las líneas locales dentro de Canelones (por ejemplo A1 o T1) y el resto del país, por ahora no.</p></details><details><summary>¿Cómo cancelo Premium?</summary><p>Cuando quieras, desde Google Play (tu foto › Pagos y suscripciones › Suscripciones › TeArrimo) o desde la app, en la pantalla de Premium › «Administrar o cancelar la suscripción». Si estás en el mes gratis y cancelás antes de que termine, no se te cobra nada. Ojo: desinstalar la app no cancela la suscripción.</p></details><details><summary>¿Hay versión para iPhone?</summary><p>Por ahora la app es solo para Android. En iPhone podés usar «Armá tu viaje» desde el navegador: te dice qué ómnibus tomar y te muestra los que vienen en vivo. El aviso para bajarte está solo en la app.</p></details><!--/auto--></div>
+      </div>
+    </section>
+
+    <!-- ================= EL CIERRE ================= -->
+    <section class="seccion cierre">
+      <div class="ancho">
+        <h2 data-t="cierre.titulo">¿Te arrimo?</h2>
+        <p class="solo-android" data-t="cierre.texto">Probala en tu próximo viaje.</p>
+        <p class="solo-web" data-t="cierre.textoWeb">Probalo en tu próximo viaje.</p>
+        <a class="boton solo-android" data-play="cierre" href="https://play.google.com/store/apps/details?id=app.omniuy" target="_blank" rel="noopener" data-t="hero.boton">Bajar gratis en Google Play</a>
+        <a class="boton solo-web" data-armar-web href="/armar/" data-t="hero.botonWeb">Armá tu viaje desde la web</a>
       </div>
     </section>
   </main>

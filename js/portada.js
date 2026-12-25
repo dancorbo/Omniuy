@@ -1,7 +1,7 @@
 /* =====================================================================
    TEARRIMO · PORTADA («La vidriera»)
    Los textos ya vienen escritos en index.html (herramientas/armar-html.mjs). Acá está solo lo que se mueve:
-   los celulares, el 62 que se arrastra y el precio. Sin JavaScript la página se lee igual.
+   los celulares, el buscador de líneas y el precio (el viaje del 100 está en js/viaje.js). Sin JavaScript la página se lee igual.
    ===================================================================== */
 (function () {
   'use strict';
@@ -16,7 +16,7 @@
      abre directo la app Play Store; si Android no puede, sigue a la dirección web de siempre. */
   /* Origen para Play Console: el enlace lleva «referrer=utm_source=tearrimo_web&utm_campaign=<lugar>», así en Play
      Console (Adquisiciones de la ficha, canales con UTM) las instalaciones que vienen de la web se ven aparte, y se sabe
-     desde qué botón: «portada» (el de arriba) o «preguntas» (el de «¿Dudas?»). El lugar sale de data-play. */
+     desde qué botón: «portada» (el de arriba) o «cierre» (el de «¿Te arrimo?»; hasta 2026-12 era «preguntas»). El lugar sale de data-play. */
   function conOrigen(web, lugar) {
     if (!lugar || /[?&]referrer=/.test(web)) return web;
     return web + (web.indexOf('?') < 0 ? '?' : '&') + 'referrer=' +
@@ -110,52 +110,37 @@
     ir(0);
   })();
 
-  /* ---------- El 62 que se arrastra ---------- */
+  /* ---------- El buscador de líneas ---------- */
   (function () {
-    var paradas = window.TEARRIMO_62, seccion = $('#aviso');
-    if (!paradas || !paradas.length) return;
-    $('[data-62]', seccion).hidden = false;
-    var via = $('.via', seccion), control = $('input', via), bus = $('.via__bus', via);
-    var resto = $('.via__resto', via), hecho = $('.via__hecho', via);
-    var titulo = $('.cartel strong', seccion), esquina = $('.cartel div span', seccion);
-    var ultima = paradas.length - 1, largo = 1, a = 0, meta = 0, cuadro = 0;
-    control.max = ultima;
-
-    function pintar() {
-      var p = hecho.getPointAtLength(largo * a);
-      bus.style.transform = 'translate(' + p.x + 'px,' + p.y + 'px)';
-      hecho.style.strokeDashoffset = largo * (1 - a);
+    var D = window.TEARRIMO_LINEAS, form = $('[data-buscador]'), lista = $('#lista-populares');
+    if (!D || !form) return;
+    var campo = $('input', form), populares = lista.innerHTML, avisoVacio = form.getAttribute('data-vacio');
+    form.hidden = false;
+    function limpio(t) { return t.toUpperCase().replace(/[\s-]+/g, ''); }
+    // Primero la que es igual, después las más cortas: con «10» salen 100, 102… y no 1M10
+    function buscar(q) {
+      return D.lineas.filter(function (l) { return limpio(l[0]).indexOf(q) === 0; })
+        .sort(function (a, b) { return a[0].length - b[0].length || (a[0] < b[0] ? -1 : 1); }).slice(0, 12);
     }
-    // El ómnibus llega con suavidad; si el destino cambia en el camino, sigue desde donde está
-    function paso() {
-      var falta = meta - a;
-      a = quieto || Math.abs(falta) < .0004 ? meta : a + falta * .2;
-      pintar();
-      cuadro = a === meta ? 0 : requestAnimationFrame(paso);
+    function mostrar() {
+      var q = limpio(campo.value);
+      if (!q) { lista.innerHTML = populares; return; }
+      var halladas = buscar(q);
+      lista.textContent = halladas.length ? '' : avisoVacio;
+      halladas.forEach(function (l) {
+        var a = document.createElement('a'), color = D.colores[l[2]];
+        a.className = 'chapa-linea'; a.href = '/lineas/' + l[1] + '/'; a.textContent = l[0];
+        a.style.background = color[0]; a.style.color = color[1];
+        lista.appendChild(a);
+      });
     }
-    function trazar() {
-      var w = via.clientWidth;
-      var d = 'M0 70H' + w * .22 + 'Q' + w * .26 + ' 70 ' + w * .29 + ' 48T' + w * .36 + ' 26H' + w * .62 +
-        'Q' + w * .66 + ' 26 ' + w * .69 + ' 48T' + w * .76 + ' 70H' + w;
-      resto.setAttribute('d', d); hecho.setAttribute('d', d);
-      largo = hecho.getTotalLength();
-      hecho.style.strokeDasharray = largo + ' ' + largo;
-      pintar();
-    }
-    function mover() {
-      var i = Number(control.value), faltan = ultima - i;
-      titulo.textContent = faltan > 1 ? 'Faltan ' + faltan + ' paradas' : faltan ? '¡Bajate en la próxima!' : 'Llegaste';
-      esquina.textContent = paradas[i];
-      control.setAttribute('aria-valuetext', titulo.textContent + ', ' + paradas[i]);
-      seccion.classList.toggle('ya', faltan === 1);
-      meta = i / ultima;
-      if (!cuadro) paso();
-    }
-    a = Number(control.value) / ultima;
-    trazar();
-    mover();
-    control.addEventListener('input', mover);
-    if ('ResizeObserver' in window) new ResizeObserver(trazar).observe(via);
+    campo.addEventListener('input', mostrar);
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var q = limpio(campo.value), halladas = q ? buscar(q) : [];
+      if (halladas.length === 1 || (halladas[0] && limpio(halladas[0][0]) === q)) location.href = '/lineas/' + halladas[0][1] + '/';
+    });
+    if (campo.value) mostrar();   // Al volver con «atrás» el navegador deja lo escrito
   })();
 
   /* ---------- Precio: por mes o por año ---------- */

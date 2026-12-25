@@ -62,17 +62,27 @@ window.OMNIUY = {
        Las imágenes van en img/app/ (680×1324). Cuidá que no aparezcan datos personales.
        «palabra» es la que va gigante atrás del celular: corta, de 6 letras como mucho. */
     vidriera: [
-      { imagen: "img/app/claro-comollegar.webp", fondo: "jade", palabra: "ELEGÍ", titulo: "Elegís a dónde vas", texto: "Te dice qué ómnibus tomar y a qué hora llegás." },
-      { imagen: "img/app/oscuro-viaje-espera.webp", fondo: "menta", palabra: "VIENE", titulo: "Lo ves venir", texto: "Sabés cuántos minutos faltan y cuándo salir." },
-      { imagen: "img/app/claro-viajando.webp", fondo: "bosque", palabra: "SUBÍ", titulo: "Viajás tranquilo", texto: "La app va contando las paradas." },
-      { imagen: "img/app/oscuro-bajate.webp", fondo: "agua", palabra: "BAJATE", titulo: "Te avisa una parada antes", texto: "Suena y vibra para que no te pases." },
-      { imagen: "img/app/claro-mapa.webp", fondo: "noche", palabra: "CIUDAD", titulo: "Y tenés toda la ciudad", texto: "Todas las líneas y paradas, en vivo." },
+      { imagen: "img/app/claro-comollegar.webp", fondo: "jade", palabra: "ELEGÍ", titulo: "Elegís a dónde vas" },
+      { imagen: "img/app/oscuro-viaje-espera.webp", fondo: "menta", palabra: "VIENE", titulo: "Lo ves venir" },
+      { imagen: "img/app/claro-viajando.webp", fondo: "bosque", palabra: "SUBÍ", titulo: "Viajás tranquilo" },
+      { imagen: "img/app/oscuro-bajate.webp", fondo: "agua", palabra: "BAJATE", titulo: "Te avisa una parada antes" },
+      { imagen: "img/app/claro-mapa.webp", fondo: "noche", palabra: "CIUDAD", titulo: "Y tenés toda la ciudad" },
     ],
 
-    /* El 62 que se arrastra (las paradas están en js/paradas-62.js) */
-    aviso: {
-      titulo: "Nosotros contamos las paradas",
-      intro: "Son las paradas reales del 62 a Pocitos. Arrastrá el ómnibus por la línea.",
+    /* El viaje del 100: el ómnibus avanza por la ciudad al bajar la página (js/viaje.js). Tres pasos, siempre tres */
+    viaje: {
+      paso1: { titulo: "Salís con tiempo", texto: "Sabés cuánto caminás, cuánto esperás y a qué hora llegás." },
+      paso2: { titulo: "El 100 ya viene", texto: "Lo seguís en vivo, parada por parada, y salís cuando está cerca." },
+      paso3: { titulo: "Nosotros contamos las paradas", texto: "Suena y vibra una parada antes, y vuelve a vibrar en la tuya." },
+    },
+
+    /* El buscador de líneas (los números, los colores y los horarios de la 100: herramientas/traer-lineas.mjs) */
+    lineas: {
+      titulo: "Buscá tu línea",
+      etiqueta: "Número de línea",
+      todas: "Ver todas las líneas",
+      populares: ["62", "100", "121", "522", "G8", "7A"],   // Las que se ven antes de escribir
+      cien: "Ómnibus por hora hacia Villa Farré, de lunes a viernes",
     },
 
     funciones: {
@@ -88,15 +98,13 @@ window.OMNIUY = {
     web: {
       armarTitulo: "Armá tu viaje desde la web",
       armarTexto: "Sin bajar nada: decís a dónde vas y te muestra qué ómnibus tomar.",
-      lineasTitulo: "Mirá todas las líneas",
-      lineasTexto: "El recorrido y los horarios de cada una.",
     },
 
     premium: {
       titulo: "Gratis para viajar. Premium para tu tarjeta.",
-      intro: "TeArrimo Premium es una suscripción opcional para quienes viajan todos los días. Todo lo de arriba sigue siendo gratis.",
+      intro: "TeArrimo Premium es una suscripción opcional para quienes viajan todos los días.",
       items: [
-        { titulo: "Tu tarjeta STM", texto: "El saldo y los últimos movimientos de tus tarjetas, sin entrar cada vez a STM en línea." },
+        { titulo: "Tu tarjeta STM", texto: "El saldo y los últimos movimientos de tus tarjetas, sin entrar cada vez a STM en línea. Y con un toque vas a la recarga oficial." },
         { titulo: "Tu boleto y cuál pedir", texto: "El precio de todos tus viajes según tu boleto (común, jubilado, estudiante…) y qué boleto te conviene pedir." },
         { titulo: "Widgets", texto: "Los próximos ómnibus de tus paradas, tu próximo viaje frecuente y el saldo STM en la pantalla de inicio." },
         { titulo: "Viajes a futuro", texto: "«Salir a las» o «Llegar antes de», con aviso para salir a tiempo." },
@@ -136,13 +144,18 @@ window.OMNIUY = {
       titulo: "¿Dudas?",
       preguntas: [
         { pregunta: "¿TeArrimo es gratis?", respuesta: "Sí: el mapa, los horarios, el tiempo real, cómo llegar y el aviso para bajarte son gratis, siempre. Premium es opcional y suma el saldo de tu tarjeta STM, widgets y más." },
-        { pregunta: "¿Tiene anuncios?", respuesta: "No, y no va a tener. TeArrimo no muestra anuncios en ninguna versión, ni en la gratis ni en Premium." },
+        { pregunta: "¿Tiene anuncios?", respuesta: "No, y no va a tener: ni en la gratis ni en Premium." },
         { pregunta: "¿Qué hacen con mis datos?", respuesta: "Nada: TeArrimo no tiene cuentas, anuncios ni rastreo. Lo que guardás queda en tu celular y tu ubicación no se manda a nuestros servidores. El detalle está en la Política de privacidad, al pie de esta página." },
         { pregunta: "¿Funciona fuera de Montevideo?", respuesta: "En el área metropolitana, sí: además de las líneas urbanas de Montevideo, tiene las líneas suburbanas, con sus horarios y sus ómnibus en vivo. Las líneas locales dentro de Canelones (por ejemplo A1 o T1) y el resto del país, por ahora no." },
-        { pregunta: "¿Puedo ver el saldo de mi tarjeta STM?", respuesta: "Sí, con Premium, en la app y en un widget. Y con un toque vas directo a la recarga oficial de la Intendencia." },
         { pregunta: "¿Cómo cancelo Premium?", respuesta: "Cuando quieras, desde Google Play (tu foto › Pagos y suscripciones › Suscripciones › TeArrimo) o desde la app, en la pantalla de Premium › «Administrar o cancelar la suscripción». Si estás en el mes gratis y cancelás antes de que termine, no se te cobra nada. Ojo: desinstalar la app no cancela la suscripción." },
         { pregunta: "¿Hay versión para iPhone?", respuesta: "Por ahora la app es solo para Android. En iPhone podés usar «Armá tu viaje» desde el navegador: te dice qué ómnibus tomar y te muestra los que vienen en vivo. El aviso para bajarte está solo en la app." },
       ],
+    },
+
+    cierre: {
+      titulo: "¿Te arrimo?",
+      texto: "Probala en tu próximo viaje.",
+      textoWeb: "Probalo en tu próximo viaje.",
     },
 
     pie: {
