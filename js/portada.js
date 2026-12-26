@@ -162,5 +162,11 @@
     elegir(precios.length - 1);
   })();
 
+  /* ---------- Las capturas de más abajo ----------
+     Con loading="lazy" recién se piden al acercarse, y bajando rápido se veía el celular vacío. Se piden apenas termina
+     de cargar la página: no demoran el comienzo y ya están cuando se llega. */
+  function pedirCapturas() { $$('.celular img[loading="lazy"]').forEach(function (img) { img.loading = 'eager'; }); }
+  if (document.readyState === 'complete') pedirCapturas(); else window.addEventListener('load', pedirCapturas);
+
   $$('[data-anio]').forEach(function (el) { el.textContent = new Date().getFullYear(); });
 })();
