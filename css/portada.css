@@ -139,6 +139,7 @@
 .premium .intro, .premium .puntos p { color: var(--premium-suave); }
 .premium__arriba { display: grid; grid-template-columns: 7fr 5fr; gap: 60px; align-items: center; }
 .premium .celular { width: 290px; margin: auto; transform: rotate(5deg); }
+.premium .celular img { background: #F4FBF8; }   /* Mientras llega la captura: pantalla clara, no negra */
 .selector { display: inline-flex; padding: 5px; margin-top: 30px; border-radius: 99px; background: var(--linea); }
 .selector button { min-height: 46px; padding: 0 22px; border-radius: 99px; font-weight: 800; }
 .selector [aria-pressed="true"] { background: var(--boton); color: var(--boton-texto); }
