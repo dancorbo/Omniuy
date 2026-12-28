@@ -20,6 +20,27 @@ test('un texto no va encima de la chapita de otro, pero la suya no molesta', asy
   assert.deepEqual([...sinPisarse([{ clave: 'a', caja: caja(0, 5) }, { clave: 'b', caja: caja(5, 5) }], chapas)], ['a']);
 });
 
+test('de cerca: si se rozan se ven las dos; si se tapan mucho, una sola', async () => {
+  const { sinTaparse } = await import('../armar/lamina.js');
+  const a = { clave: 'a', caja: caja(0, 0) };
+  assert.deepEqual([...sinTaparse([a, { clave: 'b', caja: caja(9.5, 0) }])], ['a', 'b']);
+  assert.deepEqual([...sinTaparse([a, { clave: 'b', caja: caja(4, 0) }])], ['a']);
+  // La de una línea, un viaje o una parada se ve siempre, y manda sobre la de la zona
+  assert.deepEqual([...sinTaparse([a, { clave: 'b', caja: caja(4, 0), fija: true }])], ['b']);
+});
+
+test('de cerca: la que se ve no cambia por moverse un poquito (no parpadea)', async () => {
+  const { sinTaparse } = await import('../armar/lamina.js');
+  let antes = new Set();
+  const vistas = [];
+  // «b» va y viene alrededor de quedar tapada un 20 %
+  for (const x of [20, 8.5, 7.8, 8.2, 7.8, 8.2, 5, 7.8, 8.2, 7.8, 9.5]) {
+    antes = sinTaparse([{ clave: 'a', caja: caja(0, 0) }, { clave: 'b', caja: caja(x, 0) }], antes);
+    vistas.push(antes.has('b') ? 1 : 0);
+  }
+  assert.equal(vistas.join(''), '11111100001');
+});
+
 test('pedazos vecinos: los de alrededor, sin repetir los que ya se ven', async () => {
   const { pedazosVecinos } = await import('../armar/vecinos.js');
   const celu = { oeste: -56.174, este: -56.158, sur: -34.908, norte: -34.880 };
