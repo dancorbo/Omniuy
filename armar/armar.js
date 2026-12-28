@@ -577,8 +577,9 @@ function busesParaDibujar(ahora) {
         clave: String(clave), punto: t ? puntoDelTramo(t, ahora) : [b.lon, b.lat],
         icono: flecha ? `flecha-bus|${grados}|${oscuro ? 1 : 0}`
           : `chapa|${b.linea}|${b.color}|${b.colorTexto}|${b.gris ? 1 : 0}|${elegido}|${grados}`,
-        // Los de la zona, de lejos: más chicos, sin texto y, si dos se pisan, uno solo. De cerca se ven todos aunque se
-        // encimen: escondiendo uno, al moverse se turnaban, apareciendo y desapareciendo (2026-12-28)
+        // Los de la zona, de lejos: más chicos, sin texto y, si dos se pisan, uno solo. De cerca, uno solo si se tapan
+        // bastante (pedido del usuario 2026-12-28). Los de una línea, un viaje o una parada, y el del globito, siempre
+        fija: !b.cerca || !!elegido,
         lejos, conTexto: !flecha && !lejos, tapanTexto: !!b.cerca,
         texto: b.texto || '', tamano: b.chico ? 11 : 13, alLado: !!b.alLado,
         correr: b.alLado ? 1.6 + b.linea.length * 0.32 + aLaDerecha : 1.15 + paraAbajo,
@@ -626,6 +627,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) tramo
 
 // La chapita de cada ómnibus (iconoChapaBus de la app): un rectángulo redondeado del color de su empresa con el número
 // de la línea, borde blanco, 22,4 de alto y al menos 1,7 veces más ancha, con una punta hacia donde va
+const margenDeLaPunta = (grados, d) => (grados ? Math.ceil((LARGO_PUNTA + 1.5) * d) : 0); // [grados] como texto ('' = no se sabe)
 function dibujarChapa(nombre, d) {
   const [, linea, color, colorTexto, gris, elegido, grados] = nombre.split('|');
   // El del globito abierto, con un borde verde grueso alrededor (conBordeVerde de la app)
@@ -637,7 +639,7 @@ function dibujarChapa(nombre, d) {
   medir.font = letra;
   const ancho = Math.ceil(Math.max(alto * 1.7, medir.measureText(linea).width + 2 * borde + 14.4 * d));
   // Lugar para la punta, igual de los cuatro lados: así la chapita sigue centrada en el ómnibus
-  const margen = grados ? Math.ceil((LARGO_PUNTA + 1.5) * d) : 0;
+  const margen = margenDeLaPunta(grados, d);
   const lienzo = document.createElement('canvas');
   const w = Math.ceil(ancho + 2 * verde);
   const h = Math.ceil(alto + 2 * verde);
@@ -696,7 +698,9 @@ function dibujoDeBus(nombre) {
   let dib = dibujosDeBuses.get(nombre);
   if (!dib || dib.d !== d) {
     if (dibujosDeBuses.size > 1500) dibujosDeBuses.clear();
-    dib = { lienzo: nombre.startsWith('chapa|') ? dibujarChapa(nombre, d) : dibujarFlechaBus(nombre, d), d };
+    dib = nombre.startsWith('chapa|')
+      ? { lienzo: dibujarChapa(nombre, d), d, margen: margenDeLaPunta(nombre.split('|')[6], d) }
+      : { lienzo: dibujarFlechaBus(nombre, d), d, margen: 0 };
     dibujosDeBuses.set(nombre, dib);
   }
   return dib;

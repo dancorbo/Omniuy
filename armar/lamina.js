@@ -25,10 +25,39 @@ export function sinPisarse(cosas, ocupadas = [], antes = new Set()) {
   return visibles;
 }
 
+/** Qué parte de la más chica de dos cajas queda tapada por la otra (0 = no se tocan, 1 = entera). */
+export function parteTapada(a, b) {
+  const an = Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1);
+  const al = Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1);
+  if (an <= 0 || al <= 0) return 0;
+  return (an * al) / Math.min((a.x2 - a.x1) * (a.y2 - a.y1), (b.x2 - b.x1) * (b.y2 - b.y1));
+}
+
+// De cerca, una chapita se esconde cuando otra la tapa más que ESCONDER, y vuelve recién cuando la tapa menos que VOLVER:
+// con un solo límite, dos que van juntas aparecían y desaparecían a cada paso
+const ESCONDER = 0.3;
+const VOLVER = 0.1;
+/**
+ * De [chapas] ({clave, caja, fija}, la más importante primero), las claves de las que se ven. Las fijas, siempre. Después
+ * tienen prioridad las que ya se veían ([antes]).
+ */
+export function sinTaparse(chapas, antes = new Set()) {
+  const puestas = [];
+  const visibles = new Set();
+  const poner = (c) => { puestas.push(c.caja); visibles.add(c.clave); };
+  const entra = (c, limite) => puestas.every((p) => parteTapada(p, c.caja) <= limite);
+  const sueltas = chapas.filter((c) => !c.fija);
+  chapas.filter((c) => c.fija).forEach(poner);
+  for (const c of sueltas) if (antes.has(c.clave) && entra(c, ESCONDER)) poner(c);
+  for (const c of sueltas) if (!antes.has(c.clave) && entra(c, VOLVER)) poner(c);
+  return visibles;
+}
+
 /**
  * [verBuses](ahora) da los ómnibus con su lugar de este momento, el más importante primero: {clave, punto, icono, lejos
- * (chica, y si dos se pisan una sola), conTexto, texto, tamano, alLado, correr, tapanTexto}. [dibujo](icono) da {lienzo, d}
- * (d = píxeles del dibujo por píxel de pantalla). [tapado]() da las cajas de pantalla donde no se dibuja (los nombres de
+ * (chica, y si dos se pisan una sola), fija (se ve siempre), conTexto, texto, tamano, alLado, correr, tapanTexto}.
+ * [dibujo](icono) da {lienzo, d, margen} (d = píxeles del dibujo por píxel de pantalla; margen = lo que sobra de cada lado
+ * de la chapita, para la punta). [tapado]() da las cajas de pantalla donde no se dibuja (los nombres de
  * las puntas de una línea van arriba de los ómnibus). [esOscuro]() es el tema.
  */
 export function crearLamina(mapa, { verBuses, dibujo, tapado, esOscuro }) {
@@ -38,6 +67,7 @@ export function crearLamina(mapa, { verBuses, dibujo, tapado, esOscuro }) {
   mapa.getCanvas().after(lienzo);
   const c = lienzo.getContext('2d');
   let enPantalla = []; // lo último dibujado, de abajo hacia arriba (para saber cuál se tocó)
+  let chapasVistas = new Set();
   let textosVistos = new Set();
   let textosRevisados = -Infinity;
   let zoomDeTextos = null;
@@ -95,6 +125,15 @@ export function crearLamina(mapa, { verBuses, dibujo, tapado, esOscuro }) {
       const quedan = sinPisarse(lista.filter((b) => b.lejos));
       lista = lista.filter((b) => !b.lejos || quedan.has(b.clave));
     }
+    // De cerca se pueden rozar, pero si una tapa bastante a otra se ve una sola (sin contar la punta)
+    chapasVistas = sinTaparse(lista.map((b) => {
+      const m = b.dib.margen * (b.w / b.dib.lienzo.width);
+      return {
+        clave: b.clave, fija: b.fija || b.lejos,
+        caja: { x1: b.caja.x1 + m, y1: b.caja.y1 + m, x2: b.caja.x2 - m, y2: b.caja.y2 - m },
+      };
+    }), chapasVistas);
+    lista = lista.filter((b) => chapasVistas.has(b.clave));
 
     // Los textos que entran sin pisarse. No en cada paso: si no, dos que se cruzan titilan
     const conTexto = lista.filter((b) => b.conTexto && b.texto);
