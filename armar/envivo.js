@@ -2,7 +2,7 @@
 // vivo» y dónde vienen esos ómnibus en el mapa; y los ómnibus cerca. El viaje y las líneas tienen el suyo en viaje.js
 // y lineas.js.
 import { mapa, ahoraEnMontevideo, ponerEnVivoParada, ponerBuses, cadaTanto, textoCorto, textoMinutosBus, ajustes } from './armar.js';
-import { pedir, cuandoEsteListo, estadoMotor } from './trabajador.js';
+import { pedir, cuandoEsteListo, estadoMotor, cuandoHayaVivo } from './trabajador.js';
 
 const CADA_MS = 20000;
 let parar = null;
@@ -43,13 +43,14 @@ function cajaVisible() {
 
 function revisarZona() {
   clearTimeout(esperaZona);
+  esperaZona = null;
   if (pararCerca) { pararCerca(); pararCerca = null; }
   // Apagado en los ajustes del mapa, o muy de lejos: ninguno
   if (!ajustes.omnibusCerca || mapa.getZoom() < ZOOM_LEJOS) { ponerBuses('cerca', []); return; }
   // Esperar a que el mapa se quede quieto antes de pedir (si no, al viajar por el mapa salían muchos pedidos)
-  esperaZona = setTimeout(async () => {
-    if (estadoMotor() === 'cargando') await cuandoEsteListo();
-    if (estadoMotor() !== 'listo') return;
+  const espera = setTimeout(async () => {
+    if (!await cuandoHayaVivo()) return;
+    if (espera !== esperaZona) return; // mientras se esperaba, el mapa se movió: ya hay otro pedido en camino
     let detenido = false;
     const detener = cadaTanto(async () => {
       const lista = await pedir('enVivoZona', cajaVisible());
@@ -58,6 +59,7 @@ function revisarZona() {
     }, CADA_MS_CERCA);
     pararCerca = () => { detenido = true; detener(); };
   }, 300);
+  esperaZona = espera;
 }
 mapa.on('moveend', revisarZona);
 mapa.on('load', revisarZona);

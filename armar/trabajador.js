@@ -3,17 +3,25 @@
 const trabajador = new Worker(new URL('./viaje-worker.mjs', import.meta.url), { type: 'module' });
 let motorListo = false;
 let motorFallo = false;
+let vivoListo = false; // ya puede contestar los ómnibus de la zona (lo demás, con motorListo)
 const esperando = new Map();
 let proximoId = 1;
 const alEstarListo = [];
+const alHaberVivo = [];
 
 trabajador.onmessage = (e) => {
   const m = e.data;
+  if ('vivo' in m) {
+    vivoListo = true;
+    alHaberVivo.splice(0).forEach((fn) => fn());
+    return;
+  }
   if ('listo' in m) {
     motorListo = m.listo;
     motorFallo = !m.listo;
     if (!m.listo) console.error('No se pudo cargar el planificador', m.error);
     alEstarListo.splice(0).forEach((fn) => fn());
+    alHaberVivo.splice(0).forEach((fn) => fn());
     return;
   }
   const p = esperando.get(m.id);
@@ -25,7 +33,9 @@ trabajador.onmessage = (e) => {
 trabajador.onerror = (e) => {
   console.error('El planificador se cerró', e);
   motorFallo = true;
+  vivoListo = false;
   alEstarListo.splice(0).forEach((fn) => fn());
+  alHaberVivo.splice(0).forEach((fn) => fn());
 };
 
 function pedir(tipo, datos) {
@@ -41,4 +51,10 @@ function cuandoEsteListo() {
 
 function estadoMotor() { return motorListo ? 'listo' : motorFallo ? 'error' : 'cargando'; }
 
-export { pedir, cuandoEsteListo, estadoMotor };
+// Los ómnibus de la zona no esperan a que se baje todo. Devuelve si se pueden pedir
+async function cuandoHayaVivo() {
+  if (!vivoListo && !motorFallo) await new Promise((r) => alHaberVivo.push(r));
+  return vivoListo;
+}
+
+export { pedir, cuandoEsteListo, estadoMotor, cuandoHayaVivo };
