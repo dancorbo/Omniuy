@@ -5,6 +5,7 @@ import {
   textoMinutosBus, agregarFlechas, agregarParadasEspeciales, paradaEspecial, ocultarParadas, ponerCarteles, oscuro,
 } from './armar.js';
 import { colorEnMapa, bordeDeLinea, grisDeLinea, cartelesDeOpciones } from './carteles.js';
+import { tiemposDe, ordenar } from './tiempos.js';
 
 // Los colores de las paradas del viaje (NombresDelMapa.kt de la app)
 const VERDE_ORIGEN = '#24DBAA';
@@ -221,13 +222,30 @@ function duracion(min) {
 function chapa(t) {
   return `<span class="chapa" style="background:${t.color};color:${t.colorTexto}">${esc(t.linea)}</span>`;
 }
-function salirTexto(o) {
-  if (o.salirEnMin <= 0) return 'Salí ya';
-  return `Salí en ${duracion(o.salirEnMin)}`;
+// Las horas de cada opción, con su ómnibus en vivo si hay (tiempos.js), y en qué orden se muestran (posiciones en
+// `opciones`, que queda como vino: el motor las nombra por ese número)
+let tiempos = [];
+let orden = [];
+let ordenadas = false; // ya se ordenaron con el en vivo: una sola vez, para que no se muevan mientras las leés
+let desdeCalculo = 0; // minutos desde que se buscó, al llegar el último dato en vivo
+const calcularTiempos = () => { tiempos = opciones.map((o, i) => tiemposDe(o, enVivo.get(i), desdeCalculo)); };
+
+function salirTexto(i) {
+  const t = tiempos[i];
+  const falta = t.enVivo ? t.salir - desdeCalculo : t.salir;
+  return falta <= 0 ? 'Salí ya' : `Salí en ${duracion(falta)}`;
 }
+// Con el trasbordo perdido no se sabe cuándo pasa el siguiente: es lo más temprano que se podría llegar
+const duracionTexto = (t) => (t.pierde ? '+' : '') + duracion(t.llegada - t.salir);
+const arribaDeOpcion = (i) => `<b class="duracion">${duracionTexto(tiempos[i])}</b>` +
+  `<span class="horas">${hora(tiempos[i].salir)} – ${hora(tiempos[i].llegada)}${tiempos[i].pierde ? ' o más' : ''}</span>`;
 
 // ---------- Las opciones ----------
 function mostrarOpciones() {
+  desdeCalculo = 0;
+  ordenadas = false;
+  orden = opciones.map((_, i) => i);
+  calcularTiempos();
   if (!opciones.length) {
     dibujar(null);
     mensaje('No encontré cómo llegar saliendo ahora (puede que a esta hora no haya ómnibus cerca). Probá con otro punto de partida.');
@@ -241,10 +259,8 @@ function mostrarOpciones() {
       : `<span class="a-pie"><svg class="ic"><use href="#i-caminar"/></svg>${t.minutos}</span>`)
       .filter((p, j, a) => !(p.startsWith('<span class="a-pie"') && /<\/svg>0<\/span>$/.test(p)))
       .join('<span class="flecha">›</span>');
-    const primero = o.tramos.find((t) => t.tipo === 'omnibus');
     return `<button class="opcion" data-i="${i}">` +
-      `<div class="opcion-arriba"><b class="duracion">${duracion(o.llegadaMin - Math.max(0, o.salirEnMin))}</b>` +
-      `<span class="horas">${hora(Math.max(0, o.salirEnMin))} – ${hora(o.llegadaMin)}</span></div>` +
+      `<div class="opcion-arriba" data-arriba="${i}">${arribaDeOpcion(i)}</div>` +
       `<div class="opcion-pasos">${pasos}</div>` +
       `<div class="opcion-pie" data-pie="${i}">${pieOpcion(o, i)}</div>` +
       '</button>';
@@ -263,19 +279,26 @@ function mostrarOpciones() {
   if (m && opciones[Number(m[1])]) abrirPasoAPaso(Number(m[1]));
 }
 
+function avisoTrasbordo(i) {
+  if (tiempos[i].pierde) return 'Viene atrasado: perdés el trasbordo y hay que esperar el siguiente';
+  const v = enVivo.get(i);
+  return v?.alcanzable && v.trasbordoEnRiesgo ? 'Viene atrasado: podés perder el trasbordo' : '';
+}
+
 // El pie de una opción: «Salí en…» o, si hay un ómnibus en vivo, cuándo llega a tu parada (como la app)
 function pieOpcion(o, i) {
   const primero = o.tramos.find((t) => t.tipo === 'omnibus');
   const desdeDonde = primero ? ` · desde ${esc(primero.subida)}` : '';
   const v = enVivo.get(i);
-  if (!v) return `<b>${salirTexto(o)}</b>${desdeDonde}`;
+  if (!v) return `<b>${salirTexto(i)}</b>${desdeDonde}`;
   const etiqueta = '<span class="etiqueta-vivo"><i></i>en vivo</span>';
   if (!v.alcanzable) {
     return `<span class="no-llegas">El ${esc(v.linea)} pasa en ${v.llegaEnMin} min: no llegás</span> ${etiqueta}<br>` +
-      `<b>${salirTexto(o)}</b>${desdeDonde}`;
+      `<b>${salirTexto(i)}</b>${desdeDonde}`;
   }
+  const aviso = avisoTrasbordo(i);
   return `<b class="minutos en-vivo">${esc(v.linea)} llega en ${v.llegaEnMin === 0 ? 'menos de 1' : v.llegaEnMin} min</b> ${etiqueta}` +
-    `${v.trasbordoEnRiesgo ? '<br><span class="no-llegas">Viene atrasado: podés perder el trasbordo</span>' : ''}${desdeDonde}`;
+    `${aviso ? `<br><span class="no-llegas">${aviso}</span>` : ''}${desdeDonde}`;
 }
 
 // ---------- En vivo (etapa 4): el primer ómnibus de cada opción, cada 30 s ----------
@@ -300,16 +323,36 @@ function empezarEnVivo() {
   const empezo = Date.now();
   pararEnVivo = cadaTanto(async () => {
     if (Date.now() - empezo > MAXIMO_EN_VIVO_MIN * 60000) { pararEnVivo(); return; }
-    const lista = await pedir('enVivoPlan', ahoraEnMontevideo());
+    const ahora = ahoraEnMontevideo();
+    const lista = await pedir('enVivoPlan', ahora);
     if (miPlan !== planDelEnVivo) return;
     enVivo = new Map(lista.map((v) => [v.opcion, v]));
+    desdeCalculo = (ahora.minutoDelDia - horaDeBusqueda + 1440) % 1440; // también si pasó la medianoche
+    calcularTiempos();
+    resultado.querySelectorAll('[data-arriba]').forEach((el) => { el.innerHTML = arribaDeOpcion(Number(el.dataset.arriba)); });
     resultado.querySelectorAll('[data-pie]').forEach((el) => {
       const i = Number(el.dataset.pie);
       if (opciones[i]) el.innerHTML = pieOpcion(opciones[i], i);
     });
-    document.querySelectorAll('[data-vivo-opcion]').forEach((el) => { el.innerHTML = textoVivoPaso(Number(el.dataset.vivoOpcion)); });
+    document.querySelectorAll('[data-paso-a-paso]').forEach((el) => { el.innerHTML = pasoAPaso(Number(el.dataset.pasoAPaso)); });
+    if (!ordenadas && lista.length) ordenarConEnVivo();
     mostrarBusDelPlan();
   }, CADA_MS_PLAN);
+}
+
+// Con el primer dato en vivo, la que llega antes pasa adelante (como la app)
+function ordenarConEnVivo() {
+  ordenadas = true;
+  const primera = opciones[orden[0]];
+  const nuevo = ordenar(opciones, tiempos, prioridad);
+  if (nuevo.every((i, n) => i === orden[n])) return;
+  orden = nuevo;
+  const conFoco = document.activeElement;
+  const pie = resultado.querySelector('.pie-tarjeta');
+  for (const i of orden) pie.before(resultado.querySelector(`.opcion[data-i="${i}"]`));
+  if (conFoco?.matches('.opcion')) conFoco.focus({ preventScroll: true });
+  // En el mapa también, salvo que estés mirando otra o en el paso a paso
+  if (verOtras && dibujado === primera && opciones[orden[0]] !== primera) dibujar(opciones[orden[0]], true);
 }
 
 // En el paso a paso, debajo del primer ómnibus
@@ -335,12 +378,17 @@ function mostrarBusDelPlan() {
 }
 
 // ---------- Paso a paso ----------
-function abrirPasoAPaso(i) {
+// Se vuelve a armar con cada dato en vivo
+function pasoAPaso(i) {
   const o = opciones[i];
+  const tiempo = tiempos[i];
+  if (!o || !tiempo) return '';
   const filas = [];
-  filas.push(paso('inicio', `<b>Salí de ${esc(desde.nombre)}</b>`, hora(Math.max(0, o.salirEnMin))));
+  filas.push(paso('inicio', `<b>Salí de ${esc(desde?.nombre)}</b>`, hora(tiempo.salir)));
   const primerOmnibus = o.tramos.find((t) => t.tipo === 'omnibus');
-  for (const t of o.tramos) {
+  for (const [n, t] of o.tramos.entries()) {
+    const horas = tiempo.tramos[n]; // null: después de un trasbordo perdido no se sabe a qué hora pasa
+    const bajada = `bajate en ${esc(t.bajada)}${horas ? ` ≈ ${hora(horas.llegada)}` : ''}`;
     if (t.tipo === 'caminata') {
       if (t.minutos <= 0 && t.metros < 30) continue;
       filas.push(paso('caminata', `Caminá ${duracion(Math.max(1, t.minutos))} <span class="metros">(${t.metros} m)</span>` +
@@ -348,24 +396,35 @@ function abrirPasoAPaso(i) {
     } else if (t.sinBajarse) {
       filas.push(paso('omnibus', `${chapa(t)} <b>Quedate arriba</b><small>En la terminal el mismo ómnibus sigue como ${esc(t.linea)} → ${esc(t.destino)}` +
         `${t.puedeSerElMismo ? '. Si te hacen bajar, esperá el siguiente en la misma parada' : ''}</small>` +
-        `<small>${t.paradas} paradas · bajate en ${esc(t.bajada)} ≈ ${hora(t.llegadaMin)}</small>`, '', t.color));
+        `<small>${t.paradas} paradas · ${bajada}</small>`, '', t.color));
     } else {
+      const enVivoEste = t === primerOmnibus && tiempo.enVivo;
+      const cuando = !horas ? `: esperá el siguiente (el de las ${hora(t.salidaMin)} no lo alcanzás)`
+        : enVivoEste ? ` ≈ <b>${hora(horas.salida)}</b>${horas.salida !== t.salidaMin ? ` (horario ${hora(t.salidaMin)})` : ''}`
+          : ` a las <b>${hora(horas.salida)}</b>`;
       filas.push(paso('omnibus', `${chapa(t)} <b>→ ${esc(t.destino || 'su destino')}</b>` +
-        `<small>Tomalo en ${esc(t.subida)} a las <b>${hora(t.salidaMin)}</b></small>` +
-        (t === primerOmnibus ? `<small class="vivo-paso" data-vivo-opcion="${i}">${textoVivoPaso(i)}</small>` : '') +
-        `<small>${t.paradas} ${t.paradas === 1 ? 'parada' : 'paradas'} · bajate en ${esc(t.bajada)} ≈ ${hora(t.llegadaMin)}</small>` +
+        `<small>Tomalo en ${esc(t.subida)}${cuando}</small>` +
+        (t === primerOmnibus ? `<small class="vivo-paso">${textoVivoPaso(i)}</small>` : '') +
+        (t === primerOmnibus && avisoTrasbordo(i) ? `<small class="no-llegas">${avisoTrasbordo(i)}</small>` : '') +
+        `<small>${t.paradas} ${t.paradas === 1 ? 'parada' : 'paradas'} · ${bajada}</small>` +
         (t.suburbana ? '<small>Suburbana: según el horario del Ministerio</small>' : ''), '', t.color));
     }
   }
-  filas.push(paso('fin', `<b>Llegás a ${esc(hasta.nombre)}</b>`, `≈ ${hora(o.llegadaMin)}`));
+  const llegas = `${tiempo.pierde ? '' : '≈ '}${hora(tiempo.llegada)}${tiempo.pierde ? ' o más' : ''}`;
+  filas.push(paso('fin', `<b>Llegás a ${esc(hasta?.nombre)}</b>`, llegas));
+  return `<div class="encabezado-paso"><b class="duracion">${duracionTexto(tiempo)}</b>` +
+    `<span class="horas">${salirTexto(i)} · llegás ${llegas}</span></div>` +
+    `<ol class="pasos">${filas.join('')}</ol>`;
+}
+
+function abrirPasoAPaso(i) {
+  const o = opciones[i];
   mostrarEnPanel(
-    `<div class="encabezado-paso"><b class="duracion">${duracion(o.llegadaMin - Math.max(0, o.salirEnMin))}</b>` +
-    `<span class="horas">${salirTexto(o)} · llegás ≈ ${hora(o.llegadaMin)}</span></div>` +
-    `<ol class="pasos">${filas.join('')}</ol>` +
+    `<div data-paso-a-paso="${i}">${pasoAPaso(i)}</div>` +
     '<button class="ir-aca" id="compartirViaje"><svg class="ic"><use href="#i-compartir"/></svg> Compartir este viaje</button>' +
-    '<p class="pie-tarjeta">Horarios teóricos. En la app, el viaje en curso te avisa cuándo bajarte.</p>',
+    '<p class="pie-tarjeta">Horas estimadas. En la app, el viaje en curso te avisa cuándo bajarte.</p>',
     // Con ←, el mapa vuelve a la primera opción; si otra cosa ocupó el panel (una parada, una línea), no se mueve
-    (reemplazado) => { verOtras = true; dibujar(opciones[0], !reemplazado); },
+    (reemplazado) => { verOtras = true; dibujar(opciones[orden[0]], !reemplazado); },
   );
   verOtras = false;
   dibujar(o, true);

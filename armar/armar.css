@@ -267,7 +267,7 @@ button { font-family: inherit; }
 .etiqueta-vivo { margin-left: 4px; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--suave); }
 .etiqueta-vivo i { width: 7px; height: 7px; border-radius: 50%; background: #2FBF71; animation: titilar 1.4s ease-in-out infinite; }
 @keyframes titilar { 50% { opacity: .25; } }
-.no-llegas { color: #C62828; font-weight: 700; }
+.no-llegas, .texto-paso .no-llegas { color: #C62828; font-weight: 700; }
 .vivo-paso { margin-top: 2px; }
 .cuantos-en-vivo { margin: 0 0 8px; font-size: 13px; color: var(--suave); }
 .cuantos-en-vivo:empty { display: none; }
