@@ -1,11 +1,14 @@
 // Armá tu viaje (local): el buscador y el planificador de la app corren acá, «por detrás» (un Worker), así el mapa
 // no se traba mientras carga los datos (unos segundos) o calcula un viaje.
-// Mensajes: {id, tipo, ...} → responde {id, ok, valor} o {id, ok: false, error}. Al terminar de cargar manda {listo}.
+// Mensajes: {id, tipo, ...} → responde {id, ok, valor} o {id, ok: false, error}. Al terminar de cargar manda {listo}
+// (y antes, {vivo}: ya puede contestar los ómnibus de la zona).
 
 const ARCHIVOS = [
   'paradas.geojson', 'recorridos.json', 'horarios.bin', 'calles.bin', 'empresas.json', 'lugares.json',
   'lugares-overture.json',
 ];
+// Lo que hace falta para mostrar los ómnibus del mapa (la cuarta parte del total): se baja primero (2026-12-28)
+const ARCHIVOS_EN_VIVO = ['paradas.geojson', 'recorridos.json', 'empresas.json'];
 const URL_IDE = 'https://direcciones.ide.uy/api/v1/geocode/direcUnica';
 // Ómnibus en vivo: nuestro servidor (el mismo de la app). Probando en la compu, el servidor de prueba lo pasa por /api
 const EN_LA_COMPU = ['localhost', '127.0.0.1'].includes(self.location.hostname);
@@ -42,19 +45,33 @@ fetch(`${URL_EN_VIVO}?lines=CA1`).catch(() => {});
 import { BASE_MOTOR } from './donde.js';
 
 let motor = null;
+let motorEnVivo = null; // solo con ARCHIVOS_EN_VIVO, para los ómnibus de la zona mientras se baja el resto
 let contenidosCargados = null;
 let motorHorarios = null;
 let armarMotorHorarios = null; // el de la etapa 1 (próximos de una parada), armado la primera vez que se pide
-const cola = [];
+let cola = [];
 
 async function cargar() {
   try {
     const { MotorViaje, Motor } = await import(`${BASE_MOTOR}motor.mjs`);
-    const contenidos = await Promise.all(ARCHIVOS.map(async (n) => {
+    const bajar = async (n) => {
       const r = await fetch(`${BASE_MOTOR}datos/${n}`);
       if (!r.ok) throw new Error(`${n}: HTTP ${r.status}`);
       return new Int8Array(await r.arrayBuffer());
+    };
+    const primeros = await Promise.all(ARCHIVOS_EN_VIVO.map(bajar));
+    // El resto se va bajando mientras acá se arma lo de los ómnibus
+    const resto = Promise.all(ARCHIVOS.map((n) => {
+      const i = ARCHIVOS_EN_VIVO.indexOf(n);
+      return i >= 0 ? primeros[i] : bajar(n);
     }));
+    resto.catch(() => {}); // si falla, lo atiende el await de abajo
+    motorEnVivo = new MotorViaje(ARCHIVOS_EN_VIVO, primeros);
+    postMessage({ vivo: true });
+    for (const m of cola.filter((c) => c.tipo === 'enVivoZona')) atender(m);
+    cola = cola.filter((c) => c.tipo !== 'enVivoZona');
+    const contenidos = await resto;
+    // Este sale enseguida: las paradas y los recorridos ya leídos se reusan
     motor = new MotorViaje(ARCHIVOS, contenidos);
     contenidosCargados = contenidos;
     armarMotorHorarios = () => {
@@ -122,8 +139,9 @@ async function atender({ id, tipo, ...d }) {
       valor = JSON.parse(motor.busesCerca(d.lat, d.lon, await busesDe(lineas)));
     } else if (tipo === 'enVivoZona') {
       // Los de lo que se ve del mapa (caja sur, oeste, norte, este)
-      const lineas = JSON.parse(motor.lineasEnZona(d.sur, d.oeste, d.norte, d.este));
-      valor = JSON.parse(motor.busesEnZona(d.sur, d.oeste, d.norte, d.este, await busesDe(lineas)));
+      const m = motor || motorEnVivo;
+      const lineas = JSON.parse(m.lineasEnZona(d.sur, d.oeste, d.norte, d.este));
+      valor = JSON.parse(m.busesEnZona(d.sur, d.oeste, d.norte, d.este, await busesDe(lineas)));
     } else if (tipo === 'enVivoPlan') {
       const lineas = JSON.parse(motor.lineasDelPlan());
       valor = lineas.length ? JSON.parse(motor.enVivoDelPlan(await busesDe(lineas), d.anio, d.mes, d.dia, d.minutoDelDia)) : [];
@@ -137,7 +155,7 @@ async function atender({ id, tipo, ...d }) {
 }
 
 onmessage = (e) => {
-  if (motor) atender(e.data);
+  if (motor || (motorEnVivo && e.data.tipo === 'enVivoZona')) atender(e.data);
   else cola.push(e.data);
 };
 

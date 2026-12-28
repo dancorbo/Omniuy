@@ -172,7 +172,10 @@ button { font-family: inherit; }
 .fila-proximo .minutos { font-size: 17px; }
 .fila-proximo small { display: block; color: var(--suave); }
 .fila-proximo .minutos + small { display: inline; }
-.fila-proximo .sub { font-size: 12px; }
+/* Urbanos y suburbanos de una parada, cada grupo con su título */
+.grupo-proximos + .grupo-proximos { margin-top: 26px; }
+.grupo-proximos h3 { margin: 0; padding: 8px 4px; font-size: 16px; font-weight: 800; line-height: 1.25; border-bottom: 2px solid var(--texto); }
+.grupo-proximos .fila-proximo:last-child { border-bottom: 0; }
 .pie-tarjeta { font-size: 12px; color: var(--suave); margin: 12px 2px 0; }
 
 /* ---------- Armar viaje: Desde / Hasta ---------- */

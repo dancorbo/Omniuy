@@ -1,6 +1,8 @@
 // Armá tu viaje (local): la página con el mapa de la app y el panel.
 import { pedir, cuandoEsteListo, estadoMotor } from './trabajador.js';
 import { BASE_MOTOR } from './donde.js';
+import { crearLamina } from './lamina.js';
+import { bajarVecinos } from './vecinos.js';
 import { grisDeLinea, gradosDelDibujo, verticesDeLaPunta, LARGO_PUNTA, ZOOM_DETALLE_LINEA } from './carteles.js';
 
 // Para la tarea siguiente expone: `mapa`, `mostrarEnPanel(html, alVolver)`, `volverDelPanel()` y #contenido-panel.
@@ -78,6 +80,9 @@ try {
   console.error('No se pudo cargar el estilo del mapa', e);
 }
 
+// Los pedazos del mapa que van apareciendo se arman de a dos a la vez (de fábrica es de a uno, menos en Safari, que ya
+// usa hasta tres; 2026-12-28)
+if ((navigator.hardwareConcurrency || 1) >= 4) maplibregl.setWorkerCount(Math.max(2, maplibregl.getWorkerCount()));
 const mapa = new maplibregl.Map({
   container: 'mapa',
   style: estiloInicial || { version: 8, sources: {}, layers: [] },
@@ -85,6 +90,9 @@ const mapa = new maplibregl.Map({
   zoom: 14,
   attributionControl: { compact: true },
 });
+
+// Recién cuando terminó de bajar el buscador: si no, con conexión lenta demoraban a los primeros ómnibus
+(estadoMotor() === 'cargando' ? cuandoEsteListo() : Promise.resolve()).then(() => bajarVecinos(mapa, 'openmaptiles'));
 
 // Cosas que hay que volver a agregar al mapa cada vez que se carga un estilo (setStyle borra fuentes y capas).
 const alCargarEstiloFns = [];
@@ -96,8 +104,8 @@ function alCargarEstilo(fn) {
 mapa.on('style.load', () => {
   estiloCargado = true;
   alCargarEstiloFns.forEach((fn) => fn());
-  // Los ómnibus en vivo, arriba de las capas que se agregaron después (viaje, línea)
-  busesArriba();
+  cartelesArriba();
+  dibujarBuses();
 });
 
 let pedidoDeTema = 0;
@@ -276,10 +284,9 @@ function elegirEnMapa(id) {
 mapa.on('click', (e) => {
   const { x, y } = e.point;
   // Un ómnibus en vivo: su globito (como la app); otro toque en el mapa lo cierra
-  const capas = CAPAS_BUSES.filter((c) => mapa.getLayer(c));
-  const bus = capas.length ? mapa.queryRenderedFeatures([[x - 12, y - 10], [x + 12, y + 10]], { layers: capas }) : [];
-  if (bus.length) {
-    abrirGlobito(bus[0].properties.clave, e.lngLat);
+  const bus = lamina.enPunto(e.point);
+  if (bus !== null) {
+    abrirGlobito(bus, e.lngLat);
     return;
   }
   if (globito) { cerrarGlobito(); return; }
@@ -329,6 +336,23 @@ function nombreDeParada(id) {
   return p.esquina ? `${p.calle} esq. ${p.esquina}` : p.calle;
 }
 
+// Los próximos de una parada, primero los urbanos y después los suburbanos, cada grupo con su título (pedido del usuario
+// 2026-12-28). Si pasan solo urbanos, sin título: no hay nada que separar
+function enGrupos(filas, html) {
+  const suburbanas = filas.filter((f) => f.suburbana);
+  if (!suburbanas.length) return filas.map(html).join('');
+  const urbanas = filas.filter((f) => !f.suburbana);
+  return [['Urbanos', urbanas], ['Suburbanos', suburbanas]].filter(([, lista]) => lista.length)
+    .map(([titulo, lista]) => `<section class="grupo-proximos"><h3>${titulo}</h3>${lista.map(html).join('')}</section>`).join('');
+}
+// De dónde salen los horarios que se ven
+function fuenteDeHorarios(filas) {
+  const im = 'de la Intendencia';
+  const ministerio = 'del Ministerio de Transporte';
+  if (!filas.some((f) => f.suburbana)) return im;
+  return filas.every((f) => f.suburbana) ? ministerio : `${im} (urbanos) y ${ministerio} (suburbanos)`;
+}
+
 function htmlTarjeta(id) {
   let cuerpo;
   if (estadoMotor() === 'error') {
@@ -340,8 +364,8 @@ function htmlTarjeta(id) {
     const vivo = enVivoParada.id === id ? enVivoParada.porGrupo : new Map();
     cuerpo = (aviso ? `<p class="aviso-dia">${esc(aviso)}</p>` : '') +
       // Lo que pasa pronto primero, con el dato en vivo si lo hay (como la app)
-      (filas.length ? [...filas].map((f) => ({ f, m: vivo.get(`${f.linea}|${f.destino}`)?.minutos ?? f.minutos }))
-        .sort((a, b) => a.m - b.m).map(({ f }) => f).map((f) => {
+      (filas.length ? enGrupos([...filas].map((f) => ({ f, m: vivo.get(`${f.linea}|${f.destino}`)?.minutos ?? f.minutos }))
+        .sort((a, b) => a.m - b.m).map(({ f }) => f), (f) => {
         const otras = f.horas.slice(1).join(' · ');
         // En vivo (etapa 4): si hay un ómnibus de esta línea y destino en camino, manda su dato (como la app)
         const v = vivo.get(`${f.linea}|${f.destino}`);
@@ -351,10 +375,9 @@ function htmlTarjeta(id) {
         return `<div class="fila-proximo" data-ver-linea="${esc(f.linea)}" title="Ver la línea ${esc(f.linea)} entera">${chapa(f.linea, f.empresa)}<div class="datos">` +
           `<div>${minutos}</div>` +
           `<small>${esc(f.destino)}</small>` +
-          (f.suburbana ? '<small class="sub">según horario del Ministerio</small>' : '') +
           '</div></div>';
-      }).join('') : '<p class="provisorio">No hay ómnibus en las próximas 2 horas</p>') +
-      `<p class="pie-tarjeta">Horarios teóricos de la Intendencia${vivo.size ? '; «en vivo»: dónde está el ómnibus ahora' : ''}</p>`;
+      }) : '<p class="provisorio">No hay ómnibus en las próximas 2 horas</p>') +
+      `<p class="pie-tarjeta">Horarios teóricos ${esc(fuenteDeHorarios(filas))}${vivo.size ? '; «en vivo»: dónde está el ómnibus ahora' : ''}</p>`;
   }
   const p = paradasPorId.get(id);
   // «¿Cómo llego acá?» lo atiende viaje.js (pone esta parada en «Hasta» y busca)
@@ -409,18 +432,16 @@ const ajustes = { omnibusCerca: leerAjuste('omnibusCerca', true), omnibusEnMovim
       ajustes[clave] = casilla.checked;
       try { localStorage.setItem(clave, casilla.checked ? 'si' : 'no'); } catch (e) { /* vale esta visita */ }
       // Sin movimiento: los que se estaban deslizando quedan donde están de verdad
-      if (clave === 'omnibusEnMovimiento' && !casilla.checked) { tramos.clear(); dibujarBuses(performance.now()); }
+      if (clave === 'omnibusEnMovimiento' && !casilla.checked) { tramos.clear(); dibujarBuses(); }
       document.dispatchEvent(new CustomEvent('ajustes-del-mapa'));
     };
   }
 }
-// Las capas de los ómnibus (de abajo hacia arriba) y desde qué zoom los de la zona llevan su rumbo
-const CAPAS_BUSES = ['buses-flecha', 'buses-lejos', 'buses-cerca', 'buses'];
+// Desde qué zoom los de la zona se ven todos y llevan su rumbo
 const ZOOM_TEXTO_CERCA = 14;
-// Los nombres de las puntas de una línea abierta van arriba de los ómnibus; el número de las otras opciones, debajo
-function busesArriba() {
-  const orden = cartelesPorDueno.has('linea') ? [...CAPAS_BUSES, 'carteles'] : ['carteles', ...CAPAS_BUSES];
-  orden.forEach((c) => { if (mapa.getLayer(c)) mapa.moveLayer(c); });
+// Los carteles van arriba de las capas que se agregan después (viaje, línea)
+function cartelesArriba() {
+  if (mapa.getLayer('carteles') && mapa.getLayersOrder().at(-1) !== 'carteles') mapa.moveLayer('carteles');
 }
 const tramos = new Map(); // número del ómnibus → { camino, metros, inicio, duracion }
 function metrosEntre(a, b) {
@@ -505,7 +526,7 @@ function abrirGlobito(clave, lngLat) {
     cerrarGlobito();
     document.dispatchEvent(new CustomEvent('ver-linea', { detail: linea }));
   };
-  dibujarBuses(performance.now());
+  dibujarBuses();
 }
 // Un ómnibus de una lista (la de la línea entera): el mapa va hasta él y abre su globito
 function verBus(b) {
@@ -520,23 +541,25 @@ function verBus(b) {
 }
 function cerrarGlobito() {
   if (globito) { globito.remove(); globito = null; }
-  if (claveElegida !== null) { claveElegida = null; dibujarBuses(performance.now()); }
+  if (claveElegida !== null) { claveElegida = null; dibujarBuses(); }
 }
 // Moverlo con la mano lo cierra (no cuando la página mueve sola el mapa)
 mapa.on('dragstart', cerrarGlobito);
 mapa.on('zoomstart', (e) => { if (e.originalEvent) cerrarGlobito(); });
 
-function geojsonBuses(ahora = performance.now()) {
+// Los ómnibus que se ven ahora, cada uno en su lugar de este momento; el más importante primero (ver lamina.js)
+function busesParaDibujar(ahora) {
   const vistos = new Set();
-  const features = [];
+  const lista = [];
+  const zoom = mapa.getZoom();
   busesPorClave.clear();
   // Con una parada abierta (y sin línea ni viaje), solo los que pasan por ella, de lejos y de cerca (pedido del usuario
   // 2026-12-06)
   const manda = soloDe.has('linea') ? 'linea' : soloDe.has('plan') ? 'plan' : soloDe.has('parada') ? 'parada' : null;
-  for (const [dueno, lista] of busesPorDueno) {
+  for (const [dueno, suyos] of busesPorDueno) {
     // Los de la parada abierta se ven siempre (son los que la tarjeta dice que vienen)
     if (manda && dueno !== manda && dueno !== 'parada') continue;
-    for (const b of lista) {
+    for (const b of suyos) {
       const clave = b.id ?? `${b.linea}|${b.coche ?? `${b.lon},${b.lat}`}`;
       if (vistos.has(clave)) continue;
       vistos.add(clave);
@@ -547,79 +570,64 @@ function geojsonBuses(ahora = performance.now()) {
       // Con la punta para el lado del texto, el texto se corre para no pisarla
       const aLaDerecha = grados !== '' && grados >= 45 && grados <= 135 ? 0.4 : 0;
       const paraAbajo = grados !== '' && grados >= 120 && grados <= 240 ? 0.4 : 0;
-      features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: t ? puntoDelTramo(t, ahora) : [b.lon, b.lat] },
-        properties: {
-          linea: b.linea, clave: String(clave), elegido, cerca: !!b.cerca,
-          icono: `chapa|${b.linea}|${b.color}|${b.colorTexto}|${b.gris ? 1 : 0}|${elegido}|${grados}`,
-          // La línea entera de lejos: una flechita en vez de la chapita (salvo la del globito)
-          flecha: `flecha-bus|${grados}|${oscuro ? 1 : 0}`, deLejosFlecha: dueno === 'linea' && !elegido,
-          texto: b.texto || '', tamano: b.chico ? 11 : 13,
-          // Si dos chapitas se pisan, gana siempre la misma (la del globito primero, después por número de ómnibus): si
-          // no, ganaba la que llegaba primero y al actualizar se turnaban, apareciendo y desapareciendo (2026-12-06)
-          orden: elegido ? -1 : (typeof b.id === 'number' ? b.id : 1e9),
-          ancla: b.alLado ? 'left' : 'top',
-          corrimiento: b.alLado ? [1.6 + b.linea.length * 0.32 + aLaDerecha, 0] : [0, 1.15 + paraAbajo],
-        } });
+      // La línea entera de lejos: una flechita en vez de la chapita (salvo la del globito)
+      const flecha = dueno === 'linea' && !elegido && zoom < ZOOM_DETALLE_LINEA;
+      const lejos = !!b.cerca && zoom < ZOOM_TEXTO_CERCA;
+      lista.push({
+        clave: String(clave), punto: t ? puntoDelTramo(t, ahora) : [b.lon, b.lat],
+        icono: flecha ? `flecha-bus|${grados}|${oscuro ? 1 : 0}`
+          : `chapa|${b.linea}|${b.color}|${b.colorTexto}|${b.gris ? 1 : 0}|${elegido}|${grados}`,
+        // Los de la zona, de lejos: más chicos, sin texto y, si dos se pisan, uno solo. De cerca se ven todos aunque se
+        // encimen: escondiendo uno, al moverse se turnaban, apareciendo y desapareciendo (2026-12-28)
+        lejos, conTexto: !flecha && !lejos, tapanTexto: !!b.cerca,
+        texto: b.texto || '', tamano: b.chico ? 11 : 13, alLado: !!b.alLado,
+        correr: b.alLado ? 1.6 + b.linea.length * 0.32 + aLaDerecha : 1.15 + paraAbajo,
+        // Si dos se pisan, arriba siempre el mismo: el del globito y después por número de ómnibus
+        orden: elegido ? -1 : (typeof b.id === 'number' ? b.id : 1e9),
+      });
     }
   }
-  return { type: 'FeatureCollection', features };
+  return lista.sort((a, b) => a.orden - b.orden);
 }
 
 let cuadro = null;
 let ultimoCuadro = 0;
-// Mientras alguno se desliza, se redibuja ~30 veces por segundo
-// Mientras se mueve el mapa los ómnibus se quedan quietos: redibujarlos usa el mismo ayudante del mapa que arma las
-// calles, y al moverlo con muchos ómnibus las calles nuevas tardaban (se veía negro y se trababa; 2026-12-06)
-let mapaMoviendose = false;
-mapa.on('movestart', () => { mapaMoviendose = true; });
-mapa.on('moveend', () => {
-  mapaMoviendose = false;
-  if (!cuadro) cuadro = requestAnimationFrame(animar);
-});
-
+// Mientras alguno se desliza, se redibuja ~30 veces por segundo (si el mapa se está moviendo, va junto con él: lamina.js)
 function animar() {
   cuadro = null;
-  if (mapaMoviendose) return; // sigue al terminar de moverse (moveend)
   const ahora = performance.now();
-  let moviendose = 0;
-  for (const t of tramos.values()) if (t.camino.length > 1 && ahora - t.inicio < t.duracion) moviendose++;
-  if (!moviendose) { dibujarBuses(ahora); return; }
-  // Con pocos ómnibus, ~30 cuadros por segundo; con muchos, 10 (casi no se nota y el mapa queda libre). Y solo cuando el
-  // mapa terminó de armar lo que estaba armando (calles nuevas, el recorrido de una línea, el cuadro anterior): si no,
-  // los ómnibus le hacían hacer fila y al elegir una línea quedaba negro unos segundos (2026-12-06)
-  if (ahora - ultimoCuadro >= (moviendose > 40 ? 100 : 33) && mapa.areTilesLoaded()) { ultimoCuadro = ahora; dibujarBuses(ahora); }
+  let moviendose = false;
+  for (const t of tramos.values()) if (t.camino.length > 1 && ahora - t.inicio < t.duracion) { moviendose = true; break; }
+  if (!moviendose) { dibujarBuses(); return; }
+  if (ahora - ultimoCuadro >= 33 && !mapa.isMoving()) { ultimoCuadro = ahora; dibujarBuses(); }
   cuadro = requestAnimationFrame(animar);
 }
-function dibujarBuses(ahora) {
-  const fuente = mapa.getSource('buses');
-  if (fuente) fuente.setData(geojsonBuses(ahora));
+function dibujarBuses(datosNuevos = false) {
+  lamina.dibujar({ datosNuevos });
 }
 
 function ponerBuses(dueno, lista) {
   const ahora = performance.now();
   if (lista && lista.length) busesPorDueno.set(dueno, lista); else busesPorDueno.delete(dueno);
   // De lejos (muchos ómnibus y el movimiento casi no se nota) los de la zona saltan: así el celular no se cansa
-  const deslizar = !ajustes.omnibusEnMovimiento || (dueno === 'cerca' && mapa.getZoom() < 13.5) ? 0 : (DESLIZAR_MS[dueno] ?? 8000);
+  const deslizar = !ajustes.omnibusEnMovimiento || (dueno === 'cerca' && mapa.getZoom() < ZOOM_TEXTO_CERCA) ? 0 : (DESLIZAR_MS[dueno] ?? 8000);
   for (const b of lista || []) if (b.id != null) nuevoTramo(b, deslizar, ahora);
   // Los que ya no se ven en ningún lado se olvidan (al volver aparecen donde están)
   const enUso = new Set([...busesPorDueno.values()].flat().map((b) => b.id).filter((id) => id != null));
   for (const id of tramos.keys()) if (!enUso.has(id)) tramos.delete(id);
-  dibujarBuses(ahora);
+  dibujarBuses(true);
   // El del globito ya no se ve (se fue de la zona, se cerró la línea): el globito se cierra
   if (claveElegida !== null && !busesPorClave.has(claveElegida)) cerrarGlobito();
   if (!cuadro) cuadro = requestAnimationFrame(animar);
-  // Siempre arriba de todo (las capas del viaje y de la línea se agregan después)
-  busesArriba();
+  cartelesArriba();
 }
 // Al dejar de ver la página, se olvida dónde iban (al volver aparecen donde están, sin deslizarse desde lejos)
 document.addEventListener('visibilitychange', () => { if (document.hidden) tramos.clear(); });
 
 // La chapita de cada ómnibus (iconoChapaBus de la app): un rectángulo redondeado del color de su empresa con el número
-// de la línea, borde blanco, 22,4 de alto y al menos 1,7 veces más ancha, con una punta hacia donde va. Se dibuja cuando el mapa la pide
-mapa.on('styleimagemissing', (e) => {
-  if (!e.id.startsWith('chapa|')) return;
-  const [, linea, color, colorTexto, gris, elegido, grados] = e.id.split('|');
-  const d = Math.max(2, Math.ceil(window.devicePixelRatio || 1));
+// de la línea, borde blanco, 22,4 de alto y al menos 1,7 veces más ancha, con una punta hacia donde va
+function dibujarChapa(nombre, d) {
+  const [, linea, color, colorTexto, gris, elegido, grados] = nombre.split('|');
   // El del globito abierto, con un borde verde grueso alrededor (conBordeVerde de la app)
   const verde = elegido === '1' ? 3.5 * d : 0;
   const alto = 22.4 * d;
@@ -660,8 +668,39 @@ mapa.on('styleimagemissing', (e) => {
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   c.fillText(linea, w / 2, h / 2 + 0.5 * d);
-  if (!mapa.hasImage(e.id)) mapa.addImage(e.id, c.getImageData(0, 0, lienzo.width, lienzo.height), { pixelRatio: d });
-});
+  return lienzo;
+}
+// Un ómnibus de la línea entera visto de lejos: flechita hacia donde va (un puntito si no se sabe)
+function dibujarFlechaBus(nombre, d) {
+  const [, grados, oscuroTxt] = nombre.split('|');
+  const lado = 22;
+  const lienzo = document.createElement('canvas');
+  lienzo.width = lienzo.height = lado * d;
+  const c = lienzo.getContext('2d');
+  c.scale(d, d); c.translate(lado / 2, lado / 2); c.lineJoin = 'round';
+  c.beginPath();
+  if (grados === '') c.arc(0, 0, 4.5, 0, 2 * Math.PI);
+  else {
+    c.rotate((Number(grados) * Math.PI) / 180);
+    c.moveTo(0, -6.5); c.lineTo(5.07, 5.53); c.lineTo(0, 2.93); c.lineTo(-5.07, 5.53); c.closePath();
+  }
+  const pintar = (color, grosor) => { c.fillStyle = c.strokeStyle = color; c.lineWidth = grosor; c.fill(); c.stroke(); };
+  pintar(oscuroTxt === '1' ? '#0C0C0C' : '#FFFFFF', 4.5);
+  pintar(oscuroTxt === '1' ? '#FFFFFF' : '#1A1A1A', 1);
+  return lienzo;
+}
+// Cada dibujo se hace una vez y se guarda
+const dibujosDeBuses = new Map();
+function dibujoDeBus(nombre) {
+  const d = Math.max(2, Math.ceil(window.devicePixelRatio || 1));
+  let dib = dibujosDeBuses.get(nombre);
+  if (!dib || dib.d !== d) {
+    if (dibujosDeBuses.size > 1500) dibujosDeBuses.clear();
+    dib = { lienzo: nombre.startsWith('chapa|') ? dibujarChapa(nombre, d) : dibujarFlechaBus(nombre, d), d };
+    dibujosDeBuses.set(nombre, dib);
+  }
+  return dib;
+}
 
 // ---------- Dibujos de la app: el poste de parada y la flechita de sentido (CapasMapa.kt) ----------
 // «poste|cartel|borde|oscuro|elegida» (cartel y borde vacíos = la común: blanca con borde gris) y «flecha-sentido». En las
@@ -685,23 +724,6 @@ mapa.on('styleimagemissing', (e) => {
     };
     trazo('#000000', 2.6 + 2 * 1.2);
     trazo('#ffffff', 2.6);
-  } else if (e.id.startsWith('flecha-bus|')) {
-    // Un ómnibus de la línea entera visto de lejos: flechita hacia donde va (un puntito si no se sabe)
-    const [, grados, oscuroTxt] = e.id.split('|');
-    const lado = 22;
-    lienzo = document.createElement('canvas');
-    lienzo.width = lienzo.height = lado * d;
-    const c = lienzo.getContext('2d');
-    c.scale(d, d); c.translate(lado / 2, lado / 2); c.lineJoin = 'round';
-    c.beginPath();
-    if (grados === '') c.arc(0, 0, 4.5, 0, 2 * Math.PI);
-    else {
-      c.rotate((Number(grados) * Math.PI) / 180);
-      c.moveTo(0, -6.5); c.lineTo(5.07, 5.53); c.lineTo(0, 2.93); c.lineTo(-5.07, 5.53); c.closePath();
-    }
-    const pintar = (color, grosor) => { c.fillStyle = c.strokeStyle = color; c.lineWidth = grosor; c.fill(); c.stroke(); };
-    pintar(oscuroTxt === '1' ? '#0C0C0C' : '#FFFFFF', 4.5);
-    pintar(oscuroTxt === '1' ? '#FFFFFF' : '#1A1A1A', 1);
   } else if (e.id.startsWith('cartel|')) {
     // Una píldora blanca o negra según el tema, con borde gris
     const oscuroCartel = e.id[7] === '1';
@@ -834,7 +856,8 @@ function geojsonCarteles() {
 function ponerCarteles(dueno, lista) {
   if (lista) cartelesPorDueno.set(dueno, lista); else cartelesPorDueno.delete(dueno);
   mapa.getSource('carteles')?.setData(geojsonCarteles());
-  busesArriba();
+  cartelesArriba();
+  dibujarBuses();
 }
 alCargarEstilo(() => {
   if (mapa.getSource('carteles')) return;
@@ -861,47 +884,20 @@ function ocultarParadas(quien, si) {
   }
 }
 
-alCargarEstilo(() => {
-  if (mapa.getSource('buses')) return;
-  mapa.addSource('buses', { type: 'geojson', data: geojsonBuses() });
-  // Arriba de todo: la chapita, y su rumbo o sus minutos (si los textos se pisan, se ocultan los que sobran)
-  const texto = {
-    'text-field': ['get', 'texto'], 'text-font': ['Noto Sans Bold'], 'text-size': ['get', 'tamano'],
-    'text-max-width': 30, 'text-anchor': ['get', 'ancla'], 'text-offset': ['get', 'corrimiento'],
-    'text-allow-overlap': false, 'text-optional': true,
-  };
-  const pintura = {
-    'text-color': oscuro ? '#FFFFFF' : '#263238',
-    'text-halo-color': oscuro ? '#000000' : '#FFFFFF', 'text-halo-width': 2,
-  };
-  const esCerca = ['==', ['get', 'cerca'], true];
-  // Los de la zona: si dos chapitas se pisan, una sola (como la app); de lejos, más chicas y sin texto
-  mapa.addLayer({
-    id: 'buses-lejos', type: 'symbol', source: 'buses', filter: esCerca, maxzoom: ZOOM_TEXTO_CERCA,
-    layout: {
-      'icon-image': ['get', 'icono'], 'icon-allow-overlap': false, 'icon-padding': 1, 'symbol-sort-key': ['get', 'orden'],
-      'icon-size': ['interpolate', ['linear'], ['zoom'], 12, 0.72, ZOOM_TEXTO_CERCA, 1],
-    },
+// Los nombres de las puntas de una línea abierta van arriba de los ómnibus: ahí la lámina no dibuja
+const medidor = document.createElement('canvas').getContext('2d');
+function cajasDeLasPuntas() {
+  const puntas = cartelesPorDueno.get('linea');
+  if (!puntas) return [];
+  medidor.font = LETRA_CARTEL;
+  return puntas.map((k) => {
+    const p = mapa.project(k.punto);
+    const y = p.y + (k.centrado ? 0 : 20);
+    const mitad = anchoDeCartel(medidor, k.texto) / 2;
+    return { x1: p.x - mitad, y1: y - 12, x2: p.x + mitad, y2: y + 12 };
   });
-  mapa.addLayer({
-    id: 'buses-cerca', type: 'symbol', source: 'buses', filter: esCerca, minzoom: ZOOM_TEXTO_CERCA,
-    layout: { 'icon-image': ['get', 'icono'], 'icon-allow-overlap': false, 'icon-padding': 1, 'symbol-sort-key': ['get', 'orden'], ...texto },
-    paint: pintura,
-  });
-  // La línea entera de lejos: sus ómnibus son flechitas (desde ZOOM_DETALLE_LINEA, chapitas)
-  const flechita = ['==', ['get', 'deLejosFlecha'], true];
-  mapa.addLayer({
-    id: 'buses-flecha', type: 'symbol', source: 'buses', filter: ['all', ['!', esCerca], flechita], maxzoom: ZOOM_DETALLE_LINEA,
-    layout: { 'icon-image': ['get', 'flecha'], 'icon-allow-overlap': true, 'icon-ignore-placement': true },
-  });
-  // Los de una línea, un viaje o una parada: siempre todos (el tuyo y el que no alcanzás)
-  mapa.addLayer({
-    id: 'buses', type: 'symbol', source: 'buses',
-    filter: ['all', ['!', esCerca], ['any', ['!', flechita], ['>=', ['zoom'], ZOOM_DETALLE_LINEA]]],
-    layout: { 'icon-image': ['get', 'icono'], 'icon-allow-overlap': true, 'icon-ignore-placement': true, ...texto },
-    paint: pintura,
-  });
-});
+}
+const lamina = crearLamina(mapa, { verBuses: busesParaDibujar, dibujo: dibujoDeBus, tapado: cajasDeLasPuntas, esOscuro: () => oscuro });
 
 // Repite [fn] cada [ms] mientras la pestaña está a la vista; devuelve con qué pararlo
 function cadaTanto(fn, ms) {
@@ -921,10 +917,13 @@ document.addEventListener('click', (e) => {
   const fila = e.target.closest('[data-ver-linea]');
   if (fila) document.dispatchEvent(new CustomEvent('ver-linea', { detail: fila.dataset.verLinea }));
 });
-for (const capa of CAPAS_BUSES) {
-  mapa.on('mousemove', capa, () => { mapa.getCanvas().style.cursor = 'pointer'; });
-  mapa.on('mouseleave', capa, () => { mapa.getCanvas().style.cursor = ''; });
-}
+let sobreUnBus = false;
+mapa.on('mousemove', (e) => {
+  const sobre = lamina.enPunto(e.point, 1, 1) !== null;
+  if (sobre) mapa.getCanvas().style.cursor = 'pointer';
+  else if (sobreUnBus) mapa.getCanvas().style.cursor = '';
+  sobreUnBus = sobre;
+});
 
 // Vuelve a dibujar la tarjeta abierta con lo que ya se sabe
 function pintarTarjeta() {
