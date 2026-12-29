@@ -8,8 +8,8 @@ const PUBLICO = [
 ];
 const CON_CONTADOR = ['index.html', 'datos/index.html', 'legal/index.html', 'privacidad/index.html'];
 const CONTADOR_VERCEL = '<script defer src="/_vercel/insights/script.js"></script>';
-// El identificador del contador de visitas de Cloudflare (es público: va escrito en la página). Vacío: no cuenta
-const CONTADOR = '';
+// El identificador del contador de visitas de Cloudflare (es público: va escrito en la página).
+const CONTADOR = '0d3c7ea2a39046dd9b07df7e50dd63c7';
 
 const raiz = new URL('../', import.meta.url);
 const dist = new URL('dist/', raiz);
