@@ -1,1 +1,5 @@
 armar/motor/
+
+# Lo que se arma para Cloudflare
+dist/
+.wrangler/

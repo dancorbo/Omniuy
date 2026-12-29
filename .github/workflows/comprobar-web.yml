@@ -23,5 +23,5 @@ jobs:
             exit 1
           fi
 
-      - name: Pruebas de /viaje
-        run: node --test tests/viaje.test.js
+      - name: Pruebas
+        run: node --test tests/*

@@ -7,6 +7,17 @@ mientras haya versiones viejas de la app que usan sus enlaces).
 
 Cada cambio que llega a `main` se publica solo.
 
+## Cloudflare
+
+La web también está preparada para Cloudflare Pages. Mientras estén los dos, lo que cambie en `vercel.json` hay que
+cambiarlo también acá (las pruebas controlan los encabezados):
+
+- `node cloudflare/armar.mjs` arma `dist/`, lo que se publica. Una carpeta nueva hay que sumarla a su lista.
+- `cloudflare/encabezados.mjs`: los encabezados de seguridad.
+- `functions/`: `/viaje`, `/linea` y `/lineas/…`. La página de un viaje está en `comun/viaje.js`, la misma para los dos.
+- `cloudflare/omniuy/`: `www.omniuy.app`, un proyecto aparte.
+- Pruebas: `node --test tests/*`
+
 ## Qué archivo tocar
 
 | Quiero cambiar…                        | Archivo                                   |
