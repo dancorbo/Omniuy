@@ -58,6 +58,15 @@ test('omniuy: todo lo que carga la página de un viaje está en su propia direcc
   assert.ok(existsSync(new URL('dist/.well-known/assetlinks.json', carpeta)));
 });
 
+test('en Cloudflare, las páginas llevan su contador y no el de Vercel', () => {
+  execFileSync(process.execPath, ['cloudflare/armar.mjs'], { cwd: new URL('..', import.meta.url) });
+  for (const f of ['index.html', 'datos/index.html', 'legal/index.html', 'privacidad/index.html']) {
+    const html = readFileSync(new URL('../dist/' + f, import.meta.url), 'utf8');
+    assert.match(html, /cloudflareinsights\.com\/beacon\.min\.js" data-cf-beacon='\{"token": "[0-9a-f]{32}"\}'/, f);
+    assert.ok(!html.includes('_vercel'), f);
+  }
+});
+
 // ---- /linea
 
 test('/linea va a esa línea en «Armá tu viaje», o a todas si no dice cuál', async () => {
